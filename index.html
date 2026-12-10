@@ -4,6 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>صدقة جارية — لوحة المديرين</title>
+<link rel="icon" href="logo.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
@@ -15,6 +16,7 @@
     --muted:#6b7d78;
     --brand:#0e5c4a;
     --brand2:#12876b;
+    --gold:#c9a227;
     --brand-soft:#e6f2ee;
     --line:#dfe7e3;
     --danger:#b3261e;
@@ -49,6 +51,8 @@
   .brand-mark{display:inline-flex; align-items:center; gap:8px; font-weight:800; color:var(--brand);
     background:var(--brand-soft); border-radius:999px; padding:6px 14px; font-size:14px; margin-bottom:18px}
   .brand-mark::before{content:""; width:9px; height:9px; border-radius:3px; background:var(--brand2)}
+  .login-logo{display:block; width:96px; height:96px; margin:0 auto 16px; border-radius:50%;
+    box-shadow:0 0 0 3px rgba(201,162,39,.45), 0 10px 26px rgba(14,92,74,.18)}
   .login-card h1{font-size:22px; margin-bottom:6px}
   .login-card .sub{color:var(--muted); font-size:13.5px; margin-bottom:22px}
   label.field{display:block; margin-bottom:14px}
@@ -77,10 +81,12 @@
     display:flex; flex-direction:column; gap:6px; position:sticky; top:0; height:100vh}
   .sidebar .logo{display:flex; align-items:center; gap:9px; padding:6px 8px 18px; font-weight:800; font-size:16px; color:#fff}
   .sidebar .logo .dot{width:10px;height:10px;border-radius:3px;background:#3fbf95}
+  .sidebar .logo .logo-img{width:30px; height:30px; border-radius:50%; flex:0 0 30px;
+    box-shadow:0 0 0 2px rgba(201,162,39,.6)}
   .nav-item{display:flex; align-items:center; gap:10px; width:100%; text-align:right; background:transparent;
     border:0; color:#b9d3ca; padding:10px 12px; border-radius:10px; font-weight:600; font-size:14px}
   .nav-item:hover{background:rgba(255,255,255,.07); color:#fff}
-  .nav-item.active{background:#13604f; color:#fff}
+  .nav-item.active{background:#13604f; color:#fff; box-shadow:inset -3px 0 0 var(--gold)}
   .nav-item .ico{width:18px; text-align:center; opacity:.9}
   .sidebar .spacer{flex:1}
   .sidebar .who{font-size:12.5px; color:#8fb3a8; padding:8px 10px; border-top:1px solid rgba(255,255,255,.1)}
@@ -171,6 +177,7 @@
 <!-- ============ LOGIN ============ -->
 <div class="login-wrap" id="loginView">
   <form class="login-card" id="loginForm" autocomplete="on">
+    <img class="login-logo" src="logo.png" alt="فريق صدقة جارية" width="96" height="96" />
     <div class="brand-mark">فريق صدقة جارية</div>
     <h1>لوحة إدارة الفريق</h1>
     <p class="sub">الدخول للمديرين فقط. لو مش مدير، متحاولش.</p>
@@ -197,7 +204,7 @@
 <!-- ============ APP ============ -->
 <div id="appView" hidden>
   <aside class="sidebar">
-    <div class="logo"><span class="dot"></span> صدقة جارية</div>
+    <div class="logo"><img class="logo-img" src="logo.png" alt="" width="30" height="30" /> صدقة جارية</div>
     <button class="nav-item" data-view="overview"><span class="ico">◧</span> نظرة عامة</button>
     <button class="nav-item" data-view="donations"><span class="ico">＋</span> التبرعات</button>
     <button class="nav-item" data-view="expenses"><span class="ico">−</span> المصروفات</button>

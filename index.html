@@ -205,6 +205,17 @@
   .cd-empty{color:var(--muted); font-size:14px}
   .case-actions{display:flex; gap:8px; flex-wrap:wrap; border-top:1px solid var(--line)}
   @media (min-width:760px){ .name-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))} }
+
+  /* ---------- watermark ---------- */
+  #appView{position:relative; z-index:1}
+  #appView::before{content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+    background-image:url("logo.png"); background-repeat:repeat; background-position:center center;
+    background-size:min(56vw,360px) auto; opacity:.05}
+  .panel,.kpi,.name-card,.case-card{background:rgba(255,255,255,.93)}
+  th{background:rgba(247,250,248,.95)}
+  @media (max-width:860px){
+    #appView::before{background-size:min(62vw,300px) auto; opacity:.055}
+  }
 </style>
 </head>
 <body>

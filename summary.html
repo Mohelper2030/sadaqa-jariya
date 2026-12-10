@@ -10,10 +10,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
 <style>
-  :root{--bg:#f4f7f5;--card:#fff;--ink:#12241f;--muted:#6b7d78;--brand:#0e5c4a;--brand2:#12876b;--line:#e0e8e4}
+  :root{--bg:#f4f7f5;--card:rgba(255,255,255,.93);--ink:#12241f;--muted:#6b7d78;--brand:#0e5c4a;--brand2:#12876b;--line:#e0e8e4}
   *{box-sizing:border-box}
   body{margin:0; font-family:'Cairo',system-ui,sans-serif; background:var(--bg); color:var(--ink); line-height:1.65}
-  .wrap{max-width:720px; margin:0 auto; padding:26px 18px 70px}
+  .wrap{max-width:720px; margin:0 auto; padding:26px 18px 70px; position:relative; z-index:1}
   .head{background:linear-gradient(160deg,#0e5c4a,#12745c); color:#fff; border-radius:18px; padding:22px 22px 20px; margin-bottom:18px}
   .head .team{font-size:13px; color:#bfe0d6; font-weight:700}
   .head-logo{display:block; width:88px; height:88px; margin:0 auto 10px; border-radius:50%;
@@ -41,6 +41,15 @@
   button.primary{background:var(--brand); border-color:var(--brand); color:#fff}
   .msg{color:var(--muted); text-align:center; padding:40px 10px}
   .hidden{display:none}
+
+  /* ---------- watermark ---------- */
+  .wrap::before{content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+    background-image:url("logo.png"); background-repeat:repeat; background-position:center center;
+    background-size:min(56vw,360px) auto; opacity:.05}
+  @media (max-width:860px){
+    .wrap::before{background-size:min(62vw,300px) auto; opacity:.055}
+  }
+  @media print{ .wrap::before{display:none} }
   @media print{ .foot{display:none} body{background:#fff} .head{background:#0e5c4a !important; -webkit-print-color-adjust:exact; print-color-adjust:exact} }
 </style>
 </head>

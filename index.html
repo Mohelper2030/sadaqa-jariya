@@ -364,6 +364,7 @@ async function loadMonth(ym){
   try{
     S.data = await rpc("month_data", { p_token: S.token, p_ym: ym });
     S.ym = ym;
+    mediaLoadedFor = null;
   }catch(e){
     if(String(e.message).indexOf("AUTH") < 0) toast("مش قادر أجيب بيانات الشهر");
   }
@@ -400,6 +401,7 @@ function render(){
   else if(S.view === "expenses") renderExpenses(root, d);
   else if(S.view === "cases") renderCases(root, d);
   else if(S.view === "categories") renderCategories(root, d);
+  else if(S.view === "media") renderMedia(root);
   else if(S.view === "summary") renderSummary(root, d);
   else if(S.view === "admin") renderAdmin(root, d);
 }
@@ -950,6 +952,197 @@ async function renderAdmin(root, d){
       toast("تم تغيير كلمة المرور");
     }catch(e){ toast("مش قادر أغيّر كلمة المرور"); }
   });
+}
+
+/* =========================================================
+   توثيق الشهر: صور ومستندات في المخزن + فيديو يوتيوب
+   ========================================================= */
+let mediaItems = [];
+let mediaLoadedFor = null;
+
+function ytId(u){
+  const s = String(u||"").trim();
+  const m = s.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([A-Za-z0-9_-]{6,})/);
+  if(m) return m[1];
+  return /^[A-Za-z0-9_-]{11}$/.test(s) ? s : null;
+}
+
+async function loadMedia(){
+  try{
+    const r = await rpc("month_media", { p_token:S.token, p_ym:S.ym });
+    mediaItems = r.media || [];
+    mediaLoadedFor = S.ym;
+  }catch(e){ mediaItems = []; mediaLoadedFor = S.ym; }
+}
+
+async function compressImage(file, maxSide, quality){
+  maxSide = maxSide || 1600; quality = quality || 0.75;
+  if(!/^image\//.test(file.type) || file.type === "image/gif") return file;
+  try{
+    const bmp = await createImageBitmap(file);
+    let w = bmp.width, h = bmp.height;
+    const scale = Math.min(1, maxSide / Math.max(w, h));
+    w = Math.round(w*scale); h = Math.round(h*scale);
+    const cv = document.createElement("canvas");
+    cv.width = w; cv.height = h;
+    cv.getContext("2d").drawImage(bmp, 0, 0, w, h);
+    const blob = await new Promise(res => cv.toBlob(res, "image/jpeg", quality));
+    return blob || file;
+  }catch(e){ return file; }
+}
+
+async function uploadToBucket(blob, ext){
+  const name = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+  const path = S.ym + "/" + name + "." + ext;
+  const res = await fetch(SB_URL + "/storage/v1/object/media/" + path, {
+    method:"POST",
+    headers:{
+      "apikey": SB_KEY,
+      "Authorization": "Bearer " + SB_KEY,
+      "Content-Type": blob.type || "application/octet-stream",
+      "x-upsert": "false"
+    },
+    body: blob
+  });
+  if(!res.ok){
+    const t = await res.text();
+    throw new Error(t || ("upload " + res.status));
+  }
+  return { path: path, url: SB_URL + "/storage/v1/object/public/media/" + path };
+}
+
+async function renderMedia(root){
+  root.innerHTML = '<div class="panel"><div class="empty">بيحمّل…</div></div>';
+  if(mediaLoadedFor !== S.ym) await loadMedia();
+
+  const photos = mediaItems.filter(m => m.kind === "photo");
+  const docs = mediaItems.filter(m => m.kind === "doc");
+  const videos = mediaItems.filter(m => m.kind === "video");
+
+  root.innerHTML = `
+    <div class="panel">
+      <div class="panel-head"><h3>صور ومستندات ${esc(monthLabel(S.ym))}</h3><div class="grow"></div>
+        <span class="tiny muted">الصور بتتصغر قبل الرفع</span></div>
+      <div class="panel-body">
+        <label class="field"><span>اختار صور أو PDF (ممكن أكتر من ملف)</span>
+          <input type="file" id="mediaFile" accept="image/*,application/pdf" multiple /></label>
+        <div class="tiny muted" id="mediaStatus" style="margin-top:8px"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>فيديو الشهر</h3><div class="grow"></div>
+        <span class="tiny muted">ارفع الفيديو على يوتيوب Unlisted والصق اللينك هنا</span></div>
+      <div class="panel-body">
+        <form class="form-row" id="videoForm">
+          <label class="field"><span>لينك يوتيوب</span><input type="text" id="videoUrl" required placeholder="https://youtu.be/..." /></label>
+          <label class="field"><span>عنوان الفيديو (اختياري)</span><input type="text" id="videoTitle" /></label>
+          <div><button class="btn primary" type="submit">إضافة</button></div>
+        </form>
+      </div>
+    </div>
+
+    ${photos.length ? `<div class="panel">
+      <div class="panel-head"><h3>الصور</h3><div class="grow"></div><span class="chip gray">${photos.length}</span></div>
+      <div class="panel-body">
+        <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px">
+          ${photos.map(m=>`<figure style="margin:0">
+            <a href="${esc(m.url)}" target="_blank" rel="noopener">
+              <img src="${esc(m.url)}" alt="${esc(m.title||"")}" loading="lazy"
+                   style="width:100%; height:130px; object-fit:cover; border-radius:10px; border:1px solid var(--line)" />
+            </a>
+            <figcaption class="tiny muted" style="display:flex; justify-content:space-between; gap:6px; margin-top:4px">
+              <span>${esc(m.title||"")}</span>
+              <button class="btn sm danger" data-del-media="${m.id}" style="padding:1px 8px">حذف</button>
+            </figcaption>
+          </figure>`).join("")}
+        </div>
+      </div>
+    </div>` : ""}
+
+    ${videos.length ? `<div class="panel">
+      <div class="panel-head"><h3>الفيديوهات</h3><div class="grow"></div><span class="chip gray">${videos.length}</span></div>
+      <div class="panel-body">
+        ${videos.map(m=>{
+          const id = ytId(m.url);
+          return `<div style="margin-bottom:16px">
+            ${id ? `<iframe width="100%" height="320" src="https://www.youtube.com/embed/${esc(id)}" title="${esc(m.title||"")}"
+              frameborder="0" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen
+              style="border-radius:12px; border:1px solid var(--line)"></iframe>` : `<a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.url)}</a>`}
+            <div class="tiny muted" style="display:flex; justify-content:space-between; margin-top:4px">
+              <span>${esc(m.title||"")}</span>
+              <button class="btn sm danger" data-del-media="${m.id}">حذف</button>
+            </div>
+          </div>`;
+        }).join("")}
+      </div>
+    </div>` : ""}
+
+    ${docs.length ? `<div class="panel">
+      <div class="panel-head"><h3>المستندات</h3><div class="grow"></div><span class="chip gray">${docs.length}</span></div>
+      <div class="panel-body tight">
+        <table><thead><tr><th>المستند</th><th></th><th></th></tr></thead><tbody>
+          ${docs.map(m=>`<tr>
+            <td>${esc(m.title||"مستند")}</td>
+            <td><a href="${esc(m.url)}" target="_blank" rel="noopener" class="tiny">افتح</a></td>
+            <td><button class="btn sm danger" data-del-media="${m.id}">حذف</button></td>
+          </tr>`).join("")}
+        </tbody></table>
+      </div>
+    </div>` : ""}
+
+    ${(!photos.length && !videos.length && !docs.length) ? '<div class="panel"><div class="empty">لسه مفيش توثيق للشهر ده.</div></div>' : ""}
+  `;
+
+  $("#mediaFile").addEventListener("change", async (e)=>{
+    const files = Array.from(e.target.files || []);
+    if(!files.length) return;
+    const status = $("#mediaStatus");
+    let done = 0;
+    for(let i=0;i<files.length;i++){
+      const f = files[i];
+      status.textContent = "بيترفع " + (i+1) + " من " + files.length + "…";
+      try{
+        const isPdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name);
+        if(!isPdf && f.size > 20*1024*1024){ status.textContent = "الصورة كبيرة أوي: " + f.name; continue; }
+        const blob = isPdf ? f : await compressImage(f);
+        const up = await uploadToBucket(blob, isPdf ? "pdf" : "jpg");
+        await rpc("add_media", { p_token:S.token, p_ym:S.ym, p_kind: isPdf ? "doc" : "photo",
+          p_storage_path: up.path, p_url: up.url, p_title: f.name.replace(/\.[^.]+$/,""), p_note: null });
+        done++;
+      }catch(err){
+        status.textContent = "فشل رفع " + f.name;
+      }
+    }
+    mediaLoadedFor = null;
+    await renderMedia(root);
+    if(done) toast("تم رفع " + done + " ملف");
+  });
+
+  $("#videoForm").addEventListener("submit", async (e)=>{
+    e.preventDefault();
+    const id = ytId($("#videoUrl").value);
+    if(!id){ toast("اللينك مش لينك يوتيوب صحيح"); return; }
+    try{
+      await rpc("add_media", { p_token:S.token, p_ym:S.ym, p_kind:"video",
+        p_storage_path:null, p_url:"https://www.youtube.com/embed/" + id,
+        p_title:$("#videoTitle").value.trim() || null, p_note:null });
+      mediaLoadedFor = null;
+      await renderMedia(root);
+      toast("تمت إضافة الفيديو");
+    }catch(err){ toast("مش قادر أضيف الفيديو"); }
+  });
+
+  $$("[data-del-media]").forEach(b => b.addEventListener("click", ()=>{
+    confirmModal("حذف", "متأكد إنك عايز تحذف العنصر ده من التوثيق؟", async ()=>{
+      try{
+        await rpc("del_media", { p_token:S.token, p_id:b.dataset.delMedia });
+        mediaLoadedFor = null;
+        await renderMedia(root);
+        toast("تم الحذف");
+      }catch(e){ toast("مش قادر أحذف"); }
+    });
+  }));
 }
 
 /* =========================================================

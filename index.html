@@ -203,6 +203,7 @@
     <button class="nav-item" data-view="expenses"><span class="ico">−</span> المصروفات</button>
     <button class="nav-item" data-view="cases"><span class="ico">◎</span> الحالات</button>
     <button class="nav-item" data-view="categories"><span class="ico">☰</span> بنود الصرف</button>
+    <button class="nav-item" data-view="media"><span class="ico">▣</span> توثيق الشهر</button>
     <button class="nav-item" data-view="summary"><span class="ico">✉</span> ملخص الشهر</button>
     <button class="nav-item" data-view="admin"><span class="ico">⚙</span> الإدارة</button>
     <div class="spacer"></div>
@@ -382,7 +383,7 @@ $("#newMonthBtn").addEventListener("click", ()=> closeMonthFlow());
    ========================================================= */
 const TITLES = {
   overview:"نظرة عامة", donations:"التبرعات", expenses:"المصروفات",
-  cases:"الحالات", categories:"بنود الصرف", summary:"ملخص الشهر", admin:"الإدارة"
+  cases:"الحالات", categories:"بنود الصرف", media:"توثيق الشهر", summary:"ملخص الشهر", admin:"الإدارة"
 };
 
 $$(".nav-item").forEach(b => b.addEventListener("click", ()=>{

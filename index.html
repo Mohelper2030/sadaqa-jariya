@@ -170,6 +170,41 @@
     th,td{padding:9px 10px; font-size:13px}
     .kpi .k-value{font-size:20px}
   }
+
+  /* ---------- cases: cards, names, details ---------- */
+  .cases-home{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  .case-type-card{display:flex; flex-direction:column; justify-content:space-between; align-items:flex-start;
+    gap:10px; min-height:130px; padding:16px 14px; border-radius:16px; border:1px solid var(--line);
+    background:#fff; box-shadow:var(--shadow); text-align:right; transition:transform .12s}
+  .case-type-card:active{transform:scale(.985)}
+  .case-type-card .ct-title{font-size:15px; font-weight:800; line-height:1.45}
+  .case-type-card .ct-count{font-size:12.5px; font-weight:700; opacity:.85}
+  .case-type-card .ct-count b{display:block; font-size:24px; font-weight:800; line-height:1.15}
+  .case-type-card.support{background:linear-gradient(160deg,#0e5c4a,#12745c); border-color:#0e5c4a; color:#fff}
+  .case-type-card.support .ct-count{color:#cfe9e0}
+  .case-type-card.research{background:linear-gradient(160deg,#fffdf5,#fbf0d2); border-color:#ecdcb0; color:#6b4a00}
+  .case-type-card.research .ct-count{color:#8a6a15}
+  .cases-note{color:var(--muted); font-size:12.5px; margin-top:16px; text-align:center}
+  .cases-bar{display:flex; align-items:center; gap:8px; margin-bottom:14px}
+  .cases-bar .grow{flex:1}
+  .cases-title{display:flex; align-items:center; gap:10px; margin-bottom:12px}
+  .cases-title h3{font-size:16px}
+  .name-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  .name-card{display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%;
+    min-height:62px; padding:12px 13px; border:1px solid var(--line); border-radius:14px; background:#fff;
+    box-shadow:var(--shadow); font-weight:700; font-size:14px; text-align:right; transition:transform .12s}
+  .name-card:active{transform:scale(.985); border-color:#bcd4cc}
+  .name-card .nc-name{overflow-wrap:anywhere; line-height:1.45}
+  .name-card .nc-go{color:var(--brand2); font-size:20px; line-height:1; flex:0 0 auto}
+  .case-details{display:flex; flex-direction:column; gap:14px}
+  .cd-block{display:flex; flex-direction:column; gap:4px}
+  .cd-lab{font-size:12.5px; font-weight:700; color:var(--muted)}
+  .cd-val{font-size:14.5px; line-height:1.8; overflow-wrap:anywhere}
+  .cd-list{margin:0; padding-inline-start:18px; display:flex; flex-direction:column; gap:6px}
+  .cd-list li{font-size:14.5px; line-height:1.75; overflow-wrap:anywhere}
+  .cd-empty{color:var(--muted); font-size:14px}
+  .case-actions{display:flex; gap:8px; flex-wrap:wrap; border-top:1px solid var(--line)}
+  @media (min-width:760px){ .name-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))} }
 </style>
 </head>
 <body>
@@ -250,7 +285,10 @@ const S = {
   ym: null,
   months: [],
   data: null,
-  view: "overview"
+  view: "overview",
+  cases: [],
+  caseType: null,
+  caseId: null
 };
 
 /* =========================================================
@@ -407,12 +445,14 @@ const TITLES = {
 
 $$(".nav-item").forEach(b => b.addEventListener("click", ()=>{
   S.view = b.dataset.view;
+  if(S.view !== "cases"){ S.caseType = null; S.caseId = null; }
   render();
 }));
 
 function render(){
   $$(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.view === S.view));
   $("#viewTitle").textContent = TITLES[S.view] || "";
+  const mp = $(".month-pick"); if(mp) mp.classList.toggle("hide", S.view === "cases");
   const root = $("#viewRoot");
   const d = S.data;
   if(!d){ root.innerHTML = '<div class="panel"><div class="empty">بيحمّل…</div></div>'; return; }
@@ -667,92 +707,154 @@ function renderExpenses(root, d){
 /* =========================================================
    الحالات
    ========================================================= */
+const CASE_TYPE_TITLES = { support:"حالات مستحقة للدعم", research:"حالات مطلوب البحث عنها" };
+
+function caseTypeOf(k){ return k && k.case_type === "support" ? "support" : "research"; }
+
 function renderCases(root, d){
   root.innerHTML = '<div class="panel"><div class="panel-body"><div class="empty">بيحمّل…</div></div></div>';
   rpc("cases_list", { p_token:S.token }).then(r=>{
-    renderCasesList(root, (r && r.cases) || []);
+    S.cases = (r && r.cases) || [];
+    renderCasesScreen(root);
   }).catch(()=>{ toast("مش قادر أجيب الحالات"); root.innerHTML = ""; });
 }
 
-function renderCasesList(root, cases){
-  const support = cases.filter(k => k.case_type === "support");
-  const research = cases.filter(k => k.case_type !== "support");
+function renderCasesScreen(root){
+  const all = S.cases || [];
+  if(S.caseId){
+    const k = all.find(c => c.id === S.caseId);
+    if(k){ renderCaseDetail(root, k); return; }
+    S.caseId = null;
+  }
+  if(S.caseType){ renderCaseNames(root, S.caseType); return; }
+  renderCaseHome(root);
+}
 
-  const table = (list, type) => `
+function renderCaseHome(root){
+  const all = S.cases || [];
+  const support = all.filter(k => caseTypeOf(k) === "support");
+  const research = all.filter(k => caseTypeOf(k) === "research");
+  const card = (type, list) => `
+    <button class="case-type-card ${type}" data-open-type="${type}">
+      <span class="ct-title">${CASE_TYPE_TITLES[type]}</span>
+      <span class="ct-count"><b>${list.length}</b> حالة</span>
+    </button>`;
+  root.innerHTML = `
+    <div class="cases-home">${card("support", support)}${card("research", research)}</div>
+    <p class="cases-note">الحالات مش مربوطة بشهر، ومش بتظهر في الملخص اللي بيتشارك.</p>`;
+  $$("[data-open-type]", root).forEach(b => b.addEventListener("click", ()=>{
+    S.caseType = b.dataset.openType;
+    S.caseId = null;
+    renderCasesScreen(root);
+  }));
+}
+
+function renderCaseNames(root, type){
+  const list = (S.cases || []).filter(k => caseTypeOf(k) === type);
+  root.innerHTML = `
+    <div class="cases-bar">
+      <button class="btn sm" id="caseBackBtn">رجوع</button>
+      <div class="grow"></div>
+      <button class="btn sm primary" id="caseAddBtn">+ حالة جديدة</button>
+    </div>
+    <div class="cases-title"><h3>${CASE_TYPE_TITLES[type]}</h3><span class="chip gray">${list.length} حالة</span></div>
+    ${list.length ? `<div class="name-grid">
+      ${list.map(k=>`<button class="name-card" data-open-case="${k.id}">
+        <span class="nc-name">${esc(k.name)}</span><span class="nc-go">‹</span>
+      </button>`).join("")}
+    </div>` : '<div class="panel"><div class="empty">مفيش حالات هنا لسه.</div></div>'}`;
+
+  $("#caseBackBtn").addEventListener("click", ()=>{ S.caseType = null; S.caseId = null; renderCasesScreen(root); });
+  $("#caseAddBtn").addEventListener("click", ()=> addCaseModal(type));
+  $$("[data-open-case]", root).forEach(b => b.addEventListener("click", ()=>{
+    S.caseId = b.dataset.openCase;
+    renderCasesScreen(root);
+  }));
+}
+
+function caseDetailsHTML(txt){
+  const raw = String(txt || "").trim();
+  if(!raw) return '<div class="cd-empty">مفيش تفاصيل مسجلة للحالة دي.</div>';
+  const rows = [];
+  raw.split(/\r?\n/).forEach(line=>{
+    const t = line.trim();
+    if(!t) return;
+    const m = t.match(/^(العنوان|الوصف|الأبناء|ملاحظات)\s*:\s*([\s\S]*)$/);
+    if(!m){ rows.push(`<div class="cd-block"><div class="cd-val">${esc(t)}</div></div>`); return; }
+    const parts = m[2].split(/\s+\/\s+/).map(s=>s.trim()).filter(Boolean);
+    const body = parts.length > 1
+      ? `<ul class="cd-list">${parts.map(p=>`<li>${esc(p)}</li>`).join("")}</ul>`
+      : `<div class="cd-val">${esc(m[2])}</div>`;
+    rows.push(`<div class="cd-block"><div class="cd-lab">${esc(m[1])}</div>${body}</div>`);
+  });
+  return `<div class="case-details">${rows.join("")}</div>`;
+}
+
+function renderCaseDetail(root, k){
+  const type = caseTypeOf(k);
+  const other = type === "support" ? "research" : "support";
+  root.innerHTML = `
+    <div class="cases-bar">
+      <button class="btn sm" id="caseBackBtn">رجوع</button>
+      <div class="grow"></div>
+      <button class="btn sm" id="caseEditBtn">تعديل</button>
+    </div>
     <div class="panel">
-      <div class="panel-head"><h3>${type === "support" ? "حالات مستحقة للدعم" : "حالات مطلوب البحث عنها"}</h3>
+      <div class="panel-head">
+        <h3>${esc(k.name)}</h3>
         <div class="grow"></div>
-        <span class="chip gray">${list.length} حالة</span></div>
-      <div class="panel-body tight">
-        ${list.length ? `<table><thead><tr><th>الاسم</th><th>التفاصيل</th><th>الحالة</th><th></th></tr></thead><tbody>
-          ${list.map(k=>`<tr>
-            <td>${esc(k.name)}</td>
-            <td class="tiny muted">${esc(k.details||"—")}</td>
-            <td><span class="chip ${k.status==="done"?"done":"gray"}">${k.status==="done"?"تمت":"مفتوحة"}</span></td>
-            <td style="white-space:nowrap">
-              <button class="btn sm" data-edit-case="${k.id}">تعديل</button>
-              <button class="btn sm" data-toggle-case="${k.id}" data-status="${k.status}">${k.status==="done"?"رجّعها مفتوحة":"تمت"}</button>
-              <button class="btn sm" data-move-case="${k.id}" data-type="${type==="support"?"research":"support"}">${type==="support"?"انقلها للبحث":"انقلها للدعم"}</button>
-              <button class="btn sm danger" data-del-case="${k.id}">حذف</button>
-            </td>
-          </tr>`).join("")}
-        </tbody></table>` : '<div class="empty">مفيش حالات هنا.</div>'}
+        <span class="chip gray">${CASE_TYPE_TITLES[type]}</span>
+      </div>
+      <div class="panel-body">${caseDetailsHTML(k.details)}</div>
+      <div class="panel-body case-actions">
+        <button class="btn sm" id="caseMoveBtn">${type === "support" ? "انقلها لحالات البحث" : "انقلها لحالات الدعم"}</button>
+        <button class="btn sm danger" id="caseDelBtn">حذف الحالة</button>
       </div>
     </div>`;
 
-  root.innerHTML = `
-    <div class="panel">
-      <div class="panel-head"><h3>حالة جديدة</h3><div class="grow"></div>
-        <span class="tiny muted">الحالات مش مربوطة بشهر، ومش بتظهر في الملخص اللي بيتشارك</span></div>
-      <div class="panel-body">
-        <form class="form-row" id="caseForm">
-          <label class="field"><span>اسم الحالة</span><input type="text" id="caseName" required placeholder="مثلاً: أسرة من القرية" /></label>
-          <label class="field"><span>نوع الحالة</span>
-            <select id="caseType">
-              <option value="support">حالة مستحقة للدعم</option>
-              <option value="research">حالة مطلوب البحث عنها</option>
-            </select></label>
-          <label class="field full"><span>تفاصيل الحالة</span><textarea id="caseDetails" placeholder="المحتاج إيه، اتصرف إيه، ملاحظات…"></textarea></label>
-          <div><button class="btn primary" type="submit">إضافة</button></div>
-        </form>
-      </div>
-    </div>
-    ${table(support, "support")}
-    ${table(research, "research")}
-  `;
-
-  $("#caseForm").addEventListener("submit", async (e)=>{
-    e.preventDefault();
-    const name = $("#caseName").value.trim();
-    if(!name){ toast("اكتب اسم الحالة"); return; }
-    await act("add_case2", { p_token:S.token, p_name:name, p_details:$("#caseDetails").value || null,
-      p_case_type:$("#caseType").value }, "تمت إضافة الحالة");
+  $("#caseBackBtn").addEventListener("click", ()=>{ S.caseId = null; renderCasesScreen(root); });
+  $("#caseEditBtn").addEventListener("click", ()=> editCaseModal(k));
+  $("#caseMoveBtn").addEventListener("click", async ()=>{
+    await act("edit_case2", { p_token:S.token, p_id:k.id, p_name:null, p_details:k.details,
+      p_status:k.status, p_case_type:other }, "تم النقل");
+    S.caseId = null;
+    S.caseType = other;
   });
-
-  $$("[data-edit-case]").forEach(b => b.addEventListener("click", ()=>{
-    const k = cases.find(c => c.id === b.dataset.editCase);
-    if(!k) return;
-    editCaseModal(k);
-  }));
-
-  $$("[data-toggle-case]").forEach(b => b.addEventListener("click", async ()=>{
-    const k = cases.find(c => c.id === b.dataset.toggleCase);
-    const status = b.dataset.status === "done" ? "open" : "done";
-    await act("edit_case2", { p_token:S.token, p_id:b.dataset.toggleCase, p_name:null, p_details:k ? k.details : null,
-      p_status:status, p_case_type:k ? k.case_type : null }, "تم التحديث");
-  }));
-
-  $$("[data-move-case]").forEach(b => b.addEventListener("click", async ()=>{
-    const k = cases.find(c => c.id === b.dataset.moveCase);
-    await act("edit_case2", { p_token:S.token, p_id:b.dataset.moveCase, p_name:null, p_details:k ? k.details : null,
-      p_status:k ? k.status : null, p_case_type:b.dataset.type }, "تم النقل");
-  }));
-
-  $$("[data-del-case]").forEach(b => b.addEventListener("click", ()=>{
+  $("#caseDelBtn").addEventListener("click", ()=>{
     confirmModal("حذف الحالة", "متأكد إنك عايز تحذف الحالة دي؟", async ()=>{
-      await act("del_case", { p_token:S.token, p_id:b.dataset.delCase }, "تم الحذف");
+      await act("del_case", { p_token:S.token, p_id:k.id }, "تم الحذف");
+      S.caseId = null;
     });
-  }));
+  });
+}
+
+function addCaseModal(type){
+  const host = $("#modalHost");
+  host.innerHTML = `
+    <div class="modal-back"><div class="modal">
+      <h3>حالة جديدة</h3>
+      <label class="field"><span>اسم الحالة</span><input type="text" id="nCaseName" placeholder="مثلاً: أسرة من القرية" /></label>
+      <label class="field"><span>النوع</span>
+        <select id="nCaseType">
+          <option value="support" ${type === "support" ? "selected" : ""}>حالة مستحقة للدعم</option>
+          <option value="research" ${type !== "support" ? "selected" : ""}>حالة مطلوب البحث عنها</option>
+        </select></label>
+      <label class="field"><span>التفاصيل</span><textarea id="nCaseDetails" placeholder="العنوان:&#10;الوصف:&#10;الأبناء:"></textarea></label>
+      <div class="actions">
+        <button class="btn primary" id="nSave">إضافة</button>
+        <button class="btn" id="nCancel">إلغاء</button>
+      </div>
+    </div></div>`;
+  $("#nCancel").addEventListener("click", ()=> host.innerHTML = "");
+  $("#nSave").addEventListener("click", async ()=>{
+    const name = $("#nCaseName").value.trim();
+    const details = $("#nCaseDetails").value;
+    const t = $("#nCaseType").value;
+    if(!name){ toast("اكتب اسم الحالة"); return; }
+    host.innerHTML = "";
+    await act("add_case2", { p_token:S.token, p_name:name, p_details:details || null, p_case_type:t }, "تمت إضافة الحالة");
+    S.caseType = t;
+  });
 }
 
 function editCaseModal(k){
@@ -761,17 +863,12 @@ function editCaseModal(k){
     <div class="modal-back"><div class="modal">
       <h3>تعديل الحالة</h3>
       <label class="field"><span>اسم الحالة</span><input type="text" id="mCaseName" value="${esc(k.name)}" /></label>
-      <label class="field"><span>نوع الحالة</span>
+      <label class="field"><span>النوع</span>
         <select id="mCaseType">
-          <option value="support" ${k.case_type!=="research"?"selected":""}>حالة مستحقة للدعم</option>
-          <option value="research" ${k.case_type==="research"?"selected":""}>حالة مطلوب البحث عنها</option>
+          <option value="support" ${caseTypeOf(k) === "support" ? "selected" : ""}>حالة مستحقة للدعم</option>
+          <option value="research" ${caseTypeOf(k) === "research" ? "selected" : ""}>حالة مطلوب البحث عنها</option>
         </select></label>
-      <label class="field"><span>التفاصيل</span><textarea id="mCaseDetails">${esc(k.details||"")}</textarea></label>
-      <label class="field"><span>الحالة</span>
-        <select id="mCaseStatus">
-          <option value="open" ${k.status==="open"?"selected":""}>مفتوحة</option>
-          <option value="done" ${k.status==="done"?"selected":""}>تمت</option>
-        </select></label>
+      <label class="field"><span>التفاصيل</span><textarea id="mCaseDetails">${esc(k.details || "")}</textarea></label>
       <div class="actions">
         <button class="btn primary" id="mSave">حفظ</button>
         <button class="btn" id="mCancel">إلغاء</button>
@@ -779,10 +876,12 @@ function editCaseModal(k){
     </div></div>`;
   $("#mCancel").addEventListener("click", ()=> host.innerHTML = "");
   $("#mSave").addEventListener("click", async ()=>{
-    await act("edit_case2", { p_token:S.token, p_id:k.id, p_name:$("#mCaseName").value,
-      p_details:$("#mCaseDetails").value, p_status:$("#mCaseStatus").value,
-      p_case_type:$("#mCaseType").value }, "تم التعديل");
+    const name = $("#mCaseName").value;
+    const details = $("#mCaseDetails").value;
+    const t = $("#mCaseType").value;
     host.innerHTML = "";
+    await act("edit_case2", { p_token:S.token, p_id:k.id, p_name:name,
+      p_details:details, p_status:k.status, p_case_type:t }, "تم التعديل");
   });
 }
 

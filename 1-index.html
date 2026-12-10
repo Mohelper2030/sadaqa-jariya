@@ -1,0 +1,1038 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>صدقة جارية — لوحة المديرين</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#f2f5f3;
+    --card:#ffffff;
+    --ink:#12241f;
+    --muted:#6b7d78;
+    --brand:#0e5c4a;
+    --brand2:#12876b;
+    --brand-soft:#e6f2ee;
+    --line:#dfe7e3;
+    --danger:#b3261e;
+    --danger-soft:#fdecea;
+    --warn:#9a5b00;
+    --shadow:0 1px 2px rgba(16,40,34,.06), 0 8px 24px rgba(16,40,34,.05);
+    --r:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:'Cairo',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;
+    background:var(--bg); color:var(--ink); font-size:15px; line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,h4{margin:0; line-height:1.35}
+  p{margin:0}
+  button{font-family:inherit; font-size:inherit; cursor:pointer}
+  input,select,textarea{font-family:inherit; font-size:inherit; color:inherit}
+  a{color:var(--brand2)}
+  .muted{color:var(--muted)}
+  .tiny{font-size:12.5px}
+
+  /* ---------- login ---------- */
+  .login-wrap{min-height:100vh; display:grid; place-items:center; padding:24px;
+    background:
+      radial-gradient(900px 500px at 100% 0%, #dcece6 0%, transparent 60%),
+      radial-gradient(700px 400px at 0% 100%, #e7efe9 0%, transparent 55%),
+      var(--bg);}
+  .login-card{width:100%; max-width:400px; background:var(--card); border:1px solid var(--line);
+    border-radius:20px; padding:28px; box-shadow:var(--shadow)}
+  .brand-mark{display:inline-flex; align-items:center; gap:8px; font-weight:800; color:var(--brand);
+    background:var(--brand-soft); border-radius:999px; padding:6px 14px; font-size:14px; margin-bottom:18px}
+  .brand-mark::before{content:""; width:9px; height:9px; border-radius:3px; background:var(--brand2)}
+  .login-card h1{font-size:22px; margin-bottom:6px}
+  .login-card .sub{color:var(--muted); font-size:13.5px; margin-bottom:22px}
+  label.field{display:block; margin-bottom:14px}
+  label.field span{display:block; font-size:13px; font-weight:600; margin-bottom:6px; color:#33473f}
+  input[type=text],input[type=email],input[type=password],input[type=number],input[type=date],select,textarea{
+    width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:#fbfdfc;
+    outline:none; transition:border-color .15s, box-shadow .15s;
+  }
+  input:focus,select:focus,textarea:focus{border-color:var(--brand2); box-shadow:0 0 0 3px rgba(18,135,107,.12); background:#fff}
+  textarea{min-height:70px; resize:vertical}
+  .btn{display:inline-flex; align-items:center; justify-content:center; gap:8px; border:1px solid var(--line);
+    background:#fff; color:var(--ink); padding:9px 16px; border-radius:10px; font-weight:600; transition:.15s}
+  .btn:hover{border-color:#c9d6d1; background:#fafcfb}
+  .btn.primary{background:var(--brand); border-color:var(--brand); color:#fff}
+  .btn.primary:hover{background:#0b4c3d}
+  .btn.ghost{background:transparent}
+  .btn.danger{color:var(--danger); border-color:#f0cfcc; background:var(--danger-soft)}
+  .btn.sm{padding:5px 11px; font-size:13px; border-radius:8px}
+  .btn:disabled{opacity:.55; cursor:default}
+  .err{color:var(--danger); font-size:13px; margin-top:12px; min-height:18px}
+  .ok{color:var(--brand2); font-size:13px}
+
+  /* ---------- app shell ---------- */
+  #appView{display:flex; min-height:100vh}
+  .sidebar{width:232px; flex:0 0 232px; background:#0b3d33; color:#dcece6; padding:18px 14px;
+    display:flex; flex-direction:column; gap:6px; position:sticky; top:0; height:100vh}
+  .sidebar .logo{display:flex; align-items:center; gap:9px; padding:6px 8px 18px; font-weight:800; font-size:16px; color:#fff}
+  .sidebar .logo .dot{width:10px;height:10px;border-radius:3px;background:#3fbf95}
+  .nav-item{display:flex; align-items:center; gap:10px; width:100%; text-align:right; background:transparent;
+    border:0; color:#b9d3ca; padding:10px 12px; border-radius:10px; font-weight:600; font-size:14px}
+  .nav-item:hover{background:rgba(255,255,255,.07); color:#fff}
+  .nav-item.active{background:#13604f; color:#fff}
+  .nav-item .ico{width:18px; text-align:center; opacity:.9}
+  .sidebar .spacer{flex:1}
+  .sidebar .who{font-size:12.5px; color:#8fb3a8; padding:8px 10px; border-top:1px solid rgba(255,255,255,.1)}
+  .sidebar .who b{display:block; color:#e9f4f0; font-size:13.5px; font-weight:700; word-break:break-word}
+
+  .content{flex:1; min-width:0; display:flex; flex-direction:column}
+  .topbar{display:flex; align-items:center; gap:14px; padding:14px 26px; background:rgba(255,255,255,.75);
+    backdrop-filter:blur(6px); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; flex-wrap:wrap}
+  .topbar h2{font-size:17px}
+  .topbar .grow{flex:1}
+  .month-pick{display:flex; align-items:center; gap:8px}
+  .month-pick select{width:auto; min-width:170px; padding:8px 12px; background:#fff}
+  main{padding:22px 26px 60px; max-width:1180px; width:100%}
+
+  /* ---------- cards ---------- */
+  .kpis{display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; margin-bottom:18px}
+  .kpi{background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:16px 16px 14px; box-shadow:var(--shadow)}
+  .kpi .k-label{font-size:12.5px; color:var(--muted); font-weight:600; display:flex; align-items:center; gap:6px}
+  .kpi .k-value{font-size:23px; font-weight:800; margin-top:6px; letter-spacing:-.3px}
+  .kpi .k-sub{font-size:12px; color:var(--muted); margin-top:2px}
+  .kpi.balance{background:linear-gradient(160deg,#0e5c4a,#12745c); border-color:#0e5c4a; color:#fff}
+  .kpi.balance .k-label,.kpi.balance .k-sub{color:#bfe0d6}
+  .kpi.balance .k-value{color:#fff}
+
+  .panel{background:var(--card); border:1px solid var(--line); border-radius:var(--r); box-shadow:var(--shadow); margin-bottom:18px}
+  .panel-head{display:flex; align-items:center; gap:12px; padding:14px 18px; border-bottom:1px solid var(--line); flex-wrap:wrap}
+  .panel-head h3{font-size:15.5px}
+  .panel-head .grow{flex:1}
+  .panel-body{padding:16px 18px}
+  .panel-body.tight{padding:0}
+
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:18px}
+  @media (max-width:900px){ .grid2{grid-template-columns:1fr} }
+
+  .form-row{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; align-items:end}
+  .form-row .full{grid-column:1/-1}
+
+  table{width:100%; border-collapse:collapse}
+  th,td{text-align:right; padding:10px 14px; border-bottom:1px solid var(--line); font-size:14px; vertical-align:top}
+  th{background:#f7faf8; font-size:12.5px; color:var(--muted); font-weight:700; white-space:nowrap}
+  tbody tr:last-child td{border-bottom:0}
+  tr.sub td{background:#f7faf8; font-weight:700}
+  .num{font-variant-numeric:tabular-nums; white-space:nowrap; font-weight:600}
+  .empty{padding:26px 18px; text-align:center; color:var(--muted); font-size:14px}
+
+  .chip{display:inline-flex; align-items:center; gap:6px; background:var(--brand-soft); color:var(--brand);
+    border-radius:999px; padding:3px 11px; font-size:12.5px; font-weight:700}
+  .chip.gray{background:#f0f3f2; color:#5c6f69}
+  .chip.done{background:#e9f6ef; color:#1d7a4f}
+
+  .case-card{border:1px solid var(--line); border-radius:12px; padding:14px 16px; background:#fff}
+  .case-card h4{font-size:15px; margin-bottom:4px}
+  .case-card .det{color:#3f544d; font-size:13.5px; white-space:pre-wrap}
+  .case-card .foot{display:flex; gap:8px; margin-top:12px; flex-wrap:wrap}
+  .cases-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:14px}
+
+  .tabs{display:flex; gap:6px; background:#eef2f0; padding:4px; border-radius:10px; width:fit-content}
+  .tab{border:0; background:transparent; padding:7px 16px; border-radius:8px; font-weight:700; font-size:13.5px; color:#5c6f69}
+  .tab.active{background:#fff; color:var(--brand); box-shadow:0 1px 2px rgba(0,0,0,.07)}
+
+  .toast{position:fixed; inset-inline-start:50%; transform:translateX(-50%); bottom:24px; background:#12241f; color:#fff;
+    padding:11px 20px; border-radius:12px; font-size:14px; font-weight:600; box-shadow:0 10px 30px rgba(0,0,0,.25);
+    opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:50}
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(-4px)}
+
+  .modal-back{position:fixed; inset:0; background:rgba(10,28,24,.45); display:grid; place-items:center; padding:20px; z-index:60}
+  .modal{background:#fff; border-radius:16px; width:100%; max-width:460px; padding:22px; box-shadow:0 24px 60px rgba(0,0,0,.25)}
+  .modal h3{font-size:17px; margin-bottom:14px}
+  .modal .actions{display:flex; gap:10px; justify-content:flex-start; margin-top:18px}
+  .hide{display:none !important}
+
+  .note{background:#fff8e8; border:1px solid #f0e0b8; color:#7a5300; border-radius:10px; padding:10px 14px; font-size:13px}
+
+  @media (max-width:860px){
+    #appView{flex-direction:column}
+    .sidebar{width:100%; flex:none; height:auto; position:static; flex-direction:row; overflow-x:auto; gap:4px; padding:10px}
+    .sidebar .logo,.sidebar .who,.sidebar .spacer{display:none}
+    .nav-item{white-space:nowrap; width:auto}
+    main{padding:16px 14px 60px}
+    .topbar{padding:12px 14px}
+    th,td{padding:9px 10px; font-size:13px}
+    .kpi .k-value{font-size:20px}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<div class="login-wrap" id="loginView">
+  <form class="login-card" id="loginForm" autocomplete="on">
+    <div class="brand-mark">فريق صدقة جارية</div>
+    <h1>لوحة إدارة الفريق</h1>
+    <p class="sub">الدخول للمديرين فقط. لو مش مدير، متحاولش.</p>
+    <div id="loginFields">
+      <label class="field"><span>البريد الإلكتروني</span>
+        <input type="email" id="loginEmail" autocomplete="username" placeholder="name@example.com" />
+      </label>
+      <label class="field"><span>كلمة المرور</span>
+        <input type="password" id="loginPass" autocomplete="current-password" placeholder="••••••••" />
+      </label>
+      <button class="btn primary" type="submit" id="loginBtn" style="width:100%; padding:11px">دخول</button>
+    </div>
+    <div id="setupBlock" class="hide">
+      <p class="sub" style="margin-bottom:16px">أول مرة نفتح اللوحة: اعمل حساب المدير الأول.</p>
+      <label class="field"><span>الاسم</span><input type="text" id="suName" placeholder="اسمك" /></label>
+      <label class="field"><span>البريد الإلكتروني</span><input type="email" id="suEmail" placeholder="name@example.com" /></label>
+      <label class="field"><span>كلمة المرور (8 حروف على الأقل)</span><input type="password" id="suPass" placeholder="••••••••" /></label>
+      <button class="btn primary" type="button" id="suBtn" style="width:100%; padding:11px">إنشاء الحساب</button>
+    </div>
+    <div class="err" id="loginErr"></div>
+  </form>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="appView" hidden>
+  <aside class="sidebar">
+    <div class="logo"><span class="dot"></span> صدقة جارية</div>
+    <button class="nav-item" data-view="overview"><span class="ico">◧</span> نظرة عامة</button>
+    <button class="nav-item" data-view="donations"><span class="ico">＋</span> التبرعات</button>
+    <button class="nav-item" data-view="expenses"><span class="ico">−</span> المصروفات</button>
+    <button class="nav-item" data-view="cases"><span class="ico">◎</span> الحالات</button>
+    <button class="nav-item" data-view="categories"><span class="ico">☰</span> بنود الصرف</button>
+    <button class="nav-item" data-view="summary"><span class="ico">✉</span> ملخص الشهر</button>
+    <button class="nav-item" data-view="admin"><span class="ico">⚙</span> الإدارة</button>
+    <div class="spacer"></div>
+    <div class="who">داخل باسم<b id="whoName">—</b></div>
+  </aside>
+
+  <div class="content">
+    <header class="topbar">
+      <h2 id="viewTitle">نظرة عامة</h2>
+      <div class="grow"></div>
+      <div class="month-pick">
+        <span class="tiny muted">الشهر</span>
+        <select id="monthSelect"></select>
+        <button class="btn sm" id="newMonthBtn" title="اقفل الشهر الحالي وابدأ اللي بعده">شهر جديد</button>
+      </div>
+      <button class="btn sm ghost" id="logoutBtn">خروج</button>
+    </header>
+    <main id="viewRoot"></main>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div id="modalHost"></div>
+
+<script>
+/* =========================================================
+   الإعدادات
+   ========================================================= */
+const SB_URL = "https://apmosjqsauauznxqehko.supabase.co";
+const SB_KEY = "sb_publishable_r5rGdbpbsd3BaV2cJSJ-uQ_0ZZNVv1j";
+
+const MONTH_NAMES = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+
+const S = {
+  token: localStorage.getItem("sj_token") || null,
+  name: localStorage.getItem("sj_name") || "",
+  ym: null,
+  months: [],
+  data: null,
+  view: "overview"
+};
+
+/* =========================================================
+   أدوات
+   ========================================================= */
+const $ = (sel, root=document) => root.querySelector(sel);
+const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+
+function esc(s){
+  return String(s==null?"":s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function money(n){
+  const v = Number(n||0);
+  return v.toLocaleString("en-US",{maximumFractionDigits:2}) + " ج.م";
+}
+function ymNow(){
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0");
+}
+function monthLabel(ym){
+  if(!ym) return "";
+  const [y,m] = ym.split("-");
+  return (MONTH_NAMES[Number(m)-1] || m) + " " + y;
+}
+function toast(msg){
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(()=> t.classList.remove("show"), 2200);
+}
+function todayLabel(){
+  return new Date().toLocaleDateString("ar-EG",{day:"numeric",month:"long",year:"numeric"});
+}
+
+async function rpc(fn, args){
+  const res = await fetch(SB_URL + "/rest/v1/rpc/" + fn, {
+    method:"POST",
+    headers:{
+      "apikey": SB_KEY,
+      "Authorization": "Bearer " + SB_KEY,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(args || {})
+  });
+  const txt = await res.text();
+  let data = null;
+  try { data = txt ? JSON.parse(txt) : null; } catch(e){ data = txt; }
+  if(!res.ok){
+    const msg = (data && (data.message || data.hint || data.error_description)) || txt || ("HTTP " + res.status);
+    if(String(msg).indexOf("AUTH") >= 0){ signOut(); }
+    throw new Error(msg);
+  }
+  return data;
+}
+
+/* =========================================================
+   الدخول والخروج
+   ========================================================= */
+$("#loginForm").addEventListener("submit", async (e)=>{
+  e.preventDefault();
+  const btn = $("#loginBtn"), err = $("#loginErr");
+  err.textContent = "";
+  btn.disabled = true; btn.textContent = "بيدخل…";
+  try{
+    const r = await rpc("login", { p_email: $("#loginEmail").value.trim(), p_password: $("#loginPass").value });
+    if(!r || !r.ok){ err.textContent = "البريد أو كلمة المرور غلط."; return; }
+    S.token = r.token; S.name = r.name;
+    localStorage.setItem("sj_token", r.token);
+    localStorage.setItem("sj_name", r.name || "");
+    $("#loginPass").value = "";
+    await startApp();
+  }catch(ex){
+    err.textContent = "حصلت مشكلة في الدخول. جرّب تاني.";
+  }finally{
+    btn.disabled = false; btn.textContent = "دخول";
+  }
+});
+
+function signOut(){
+  if(S.token){ rpc("logout", { p_token: S.token }).catch(()=>{}); }
+  S.token = null; S.name = ""; S.data = null; S.months = [];
+  localStorage.removeItem("sj_token"); localStorage.removeItem("sj_name");
+  $("#appView").hidden = true;
+  $("#loginView").style.display = "";
+  $("#loginEmail").value = "";
+}
+
+$("#logoutBtn").addEventListener("click", signOut);
+
+/* =========================================================
+   تشغيل التطبيق
+   ========================================================= */
+async function startApp(){
+  $("#loginView").style.display = "none";
+  $("#appView").hidden = false;
+  $("#whoName").textContent = S.name || "مدير";
+  await loadMonths();
+  if(!S.ym) S.ym = ymNow();
+  if(S.months.indexOf(S.ym) < 0){ S.months.push(S.ym); S.months.sort().reverse(); }
+  fillMonthSelect();
+  await loadMonth(S.ym);
+  render();
+}
+
+async function loadMonths(){
+  try{
+    const r = await rpc("months_list", { p_token: S.token });
+    S.months = (r.months || []).map(m => m.ym);
+  }catch(e){ S.months = []; }
+}
+
+function fillMonthSelect(){
+  const sel = $("#monthSelect");
+  sel.innerHTML = S.months.map(ym => '<option value="'+ym+'"'+(ym===S.ym?' selected':'')+'>'+esc(monthLabel(ym))+'</option>').join("");
+}
+
+async function loadMonth(ym){
+  try{
+    S.data = await rpc("month_data", { p_token: S.token, p_ym: ym });
+    S.ym = ym;
+  }catch(e){
+    if(String(e.message).indexOf("AUTH") < 0) toast("مش قادر أجيب بيانات الشهر");
+  }
+}
+
+$("#monthSelect").addEventListener("change", async (e)=>{
+  await loadMonth(e.target.value);
+  render();
+});
+
+$("#newMonthBtn").addEventListener("click", ()=> closeMonthFlow());
+
+/* =========================================================
+   التنقل
+   ========================================================= */
+const TITLES = {
+  overview:"نظرة عامة", donations:"التبرعات", expenses:"المصروفات",
+  cases:"الحالات", categories:"بنود الصرف", summary:"ملخص الشهر", admin:"الإدارة"
+};
+
+$$(".nav-item").forEach(b => b.addEventListener("click", ()=>{
+  S.view = b.dataset.view;
+  render();
+}));
+
+function render(){
+  $$(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.view === S.view));
+  $("#viewTitle").textContent = TITLES[S.view] || "";
+  const root = $("#viewRoot");
+  const d = S.data;
+  if(!d){ root.innerHTML = '<div class="panel"><div class="empty">بيحمّل…</div></div>'; return; }
+  if(S.view === "overview") renderOverview(root, d);
+  else if(S.view === "donations") renderDonations(root, d);
+  else if(S.view === "expenses") renderExpenses(root, d);
+  else if(S.view === "cases") renderCases(root, d);
+  else if(S.view === "categories") renderCategories(root, d);
+  else if(S.view === "summary") renderSummary(root, d);
+  else if(S.view === "admin") renderAdmin(root, d);
+}
+
+/* =========================================================
+   نظرة عامة
+   ========================================================= */
+function renderOverview(root, d){
+  const t = d.totals || {};
+  const don = d.donations || [], exp = d.expenses || [];
+  root.innerHTML = `
+    <div class="kpis">
+      <div class="kpi"><div class="k-label">الرصيد الافتتاحي</div><div class="k-value">${money(t.opening)}</div><div class="k-sub">${esc(monthLabel(d.month.ym))}</div></div>
+      <div class="kpi"><div class="k-label">تبرعات نقدية</div><div class="k-value">${money(t.cash_in)}</div><div class="k-sub">${don.filter(x=>x.kind==="cash").length} تبرع</div></div>
+      <div class="kpi"><div class="k-label">تبرعات عينية</div><div class="k-value">${money(t.inkind_value)}</div><div class="k-sub">${don.filter(x=>x.kind==="inkind").length} بند</div></div>
+      <div class="kpi"><div class="k-label">المصروفات</div><div class="k-value">${money(t.expenses_total)}</div><div class="k-sub">${exp.length} مصروف</div></div>
+      <div class="kpi balance"><div class="k-label">المتبقي في الشهر</div><div class="k-value">${money(t.balance)}</div><div class="k-sub">${d.month.is_closed ? "الشهر مقفول" : "بيتحول للشهر الجديد"}</div></div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-head"><h3>آخر التبرعات</h3><div class="grow"></div>
+          <button class="btn sm" id="goDon">أضف تبرع</button></div>
+        <div class="panel-body tight">${don.length ? `
+          <table><thead><tr><th>النوع</th><th>التفاصيل</th><th>المبلغ</th></tr></thead><tbody>
+          ${don.slice(0,6).map(x=>`<tr>
+            <td>${x.kind==="cash" ? '<span class="chip">نقدي</span>' : '<span class="chip gray">عيني</span>'}</td>
+            <td>${x.kind==="cash" ? esc(x.details||"—") : esc((x.item_name||"")+(x.quantity? " ("+x.quantity+")":""))}</td>
+            <td class="num">${x.kind==="cash" ? money(x.amount) : (x.est_value? money(x.est_value) : "—")}</td>
+          </tr>`).join("")}
+          </tbody></table>` : '<div class="empty">لسه مفيش تبرعات متسجلة الشهر ده.</div>'}
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h3>آخر المصروفات</h3><div class="grow"></div>
+          <button class="btn sm" id="goExp">أضف مصروف</button></div>
+        <div class="panel-body tight">${exp.length ? `
+          <table><thead><tr><th>البند</th><th>التفاصيل</th><th>المبلغ</th></tr></thead><tbody>
+          ${exp.slice(0,6).map(x=>`<tr>
+            <td><span class="chip">${esc(x.category)}</span></td>
+            <td>${esc(x.description||"—")}</td>
+            <td class="num">${money(x.amount)}</td>
+          </tr>`).join("")}
+          </tbody></table>` : '<div class="empty">لسه مفيش مصروفات الشهر ده.</div>'}
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>الرصيد اللي بدأنا بيه الشهر</h3><div class="grow"></div>
+        <span class="tiny muted">عدّله لو الشهر الأول أو لو في تصحيح</span></div>
+      <div class="panel-body">
+        <form class="form-row" id="openingForm">
+          <label class="field"><span>الرصيد الافتتاحي (ج.م)</span>
+            <input type="number" step="0.01" id="openingVal" value="${Number(t.opening||0)}" /></label>
+          <div><button class="btn primary" type="submit">حفظ</button></div>
+        </form>
+        <p class="tiny muted" style="margin-top:10px">آخر الشهر بيتحسب لوحده: الافتتاحي + التبرعات النقدية − المصروفات، والرقم ده بيدخل شهر جديد أوتوماتيك.</p>
+      </div>
+    </div>
+  `;
+  $("#goDon").addEventListener("click", ()=>{ S.view="donations"; render(); });
+  $("#goExp").addEventListener("click", ()=>{ S.view="expenses"; render(); });
+  $("#openingForm").addEventListener("submit", async (e)=>{
+    e.preventDefault();
+    try{
+      await rpc("set_opening", { p_token:S.token, p_ym:S.ym, p_amount:Number($("#openingVal").value||0) });
+      await refresh(); toast("تم حفظ الرصيد الافتتاحي");
+    }catch(err){ toast("مش قادر أحفظ"); }
+  });
+}
+
+/* =========================================================
+   التبرعات
+   ========================================================= */
+let donTab = "cash";
+
+function renderDonations(root, d){
+  const don = d.donations || [];
+  const cash = don.filter(x=>x.kind==="cash");
+  const ink = don.filter(x=>x.kind==="inkind");
+  root.innerHTML = `
+    <div class="panel">
+      <div class="panel-head">
+        <h3>سجّل تبرع</h3>
+        <div class="grow"></div>
+        <div class="tabs">
+          <button class="tab ${donTab==="cash"?"active":""}" data-tab="cash">نقدي</button>
+          <button class="tab ${donTab==="inkind"?"active":""}" data-tab="inkind">عيني</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        ${donTab==="cash" ? `
+        <form class="form-row" id="cashForm">
+          <label class="field"><span>المبلغ (ج.م)</span><input type="number" step="0.01" min="1" id="cashAmount" required /></label>
+          <label class="field full"><span>تفاصيل (اختياري)</span><input type="text" id="cashDetails" placeholder="مثلاً: تبرع من جمعية — أو تبرع أسبوعي" /></label>
+          <div><button class="btn primary" type="submit">إضافة</button></div>
+        </form>` : `
+        <form class="form-row" id="inkForm">
+          <label class="field"><span>الحاجة (ملابس، أكل، أدوية…)</span><input type="text" id="inkItem" required placeholder="مثلاً: بطاطين" /></label>
+          <label class="field"><span>الكمية</span><input type="text" id="inkQty" placeholder="مثلاً: 20 قطعة" /></label>
+          <label class="field"><span>القيمة التقديرية (ج.م)</span><input type="number" step="0.01" id="inkValue" placeholder="اختياري" /></label>
+          <label class="field full"><span>تفاصيل (اختياري)</span><input type="text" id="inkDetails" /></label>
+          <div><button class="btn primary" type="submit">إضافة</button></div>
+        </form>`}
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>التبرعات النقدية</h3><div class="grow"></div><span class="chip">${money(d.totals.cash_in)}</span></div>
+      <div class="panel-body tight">${cash.length ? `<table>
+        <thead><tr><th>التفاصيل</th><th>المبلغ</th><th>التاريخ</th><th></th></tr></thead><tbody>
+        ${cash.map(x=>`<tr>
+          <td>${esc(x.details||"—")}</td>
+          <td class="num">${money(x.amount)}</td>
+          <td class="tiny muted">${new Date(x.created_at).toLocaleDateString("ar-EG")}</td>
+          <td><button class="btn sm danger" data-del-don="${x.id}">حذف</button></td>
+        </tr>`).join("")}
+        </tbody></table>` : '<div class="empty">مفيش تبرعات نقدية الشهر ده.</div>'}
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>التبرعات العينية</h3><div class="grow"></div><span class="chip gray">${money(d.totals.inkind_value)} تقديري</span></div>
+      <div class="panel-body tight">${ink.length ? `<table>
+        <thead><tr><th>الحاجة</th><th>الكمية</th><th>القيمة التقديرية</th><th>ملاحظات</th><th></th></tr></thead><tbody>
+        ${ink.map(x=>`<tr>
+          <td>${esc(x.item_name||"—")}</td>
+          <td>${esc(x.quantity||"—")}</td>
+          <td class="num">${x.est_value? money(x.est_value):"—"}</td>
+          <td class="tiny muted">${esc(x.details||"")}</td>
+          <td><button class="btn sm danger" data-del-don="${x.id}">حذف</button></td>
+        </tr>`).join("")}
+        </tbody></table>` : '<div class="empty">مفيش تبرعات عينية الشهر ده.</div>'}
+      </div>
+    </div>
+  `;
+
+  $$("[data-tab]").forEach(b => b.addEventListener("click", ()=>{ donTab = b.dataset.tab; render(); }));
+
+  if(donTab==="cash"){
+    $("#cashForm").addEventListener("submit", async (e)=>{
+      e.preventDefault();
+      const amount = Number($("#cashAmount").value||0);
+      if(!(amount > 0)){ toast("اكتب مبلغ صحيح"); return; }
+      await act("add_donation", { p_token:S.token, p_ym:S.ym, p_kind:"cash", p_amount:amount,
+        p_item_name:null, p_quantity:null, p_est_value:null, p_details:$("#cashDetails").value || null }, "تم تسجيل التبرع");
+    });
+  } else {
+    $("#inkForm").addEventListener("submit", async (e)=>{
+      e.preventDefault();
+      const item = $("#inkItem").value.trim();
+      if(!item){ toast("اكتب اسم الحاجة"); return; }
+      const val = $("#inkValue").value ? Number($("#inkValue").value) : null;
+      await act("add_donation", { p_token:S.token, p_ym:S.ym, p_kind:"inkind", p_amount:null,
+        p_item_name:item, p_quantity:$("#inkQty").value || null, p_est_value:val, p_details:$("#inkDetails").value || null }, "تم تسجيل التبرع العيني");
+    });
+  }
+
+  $$("[data-del-don]").forEach(b => b.addEventListener("click", ()=>{
+    confirmModal("حذف التبرع", "متأكد إنك عايز تحذف التبرع ده؟", async ()=>{
+      await act("del_donation", { p_token:S.token, p_id:b.dataset.delDon }, "تم الحذف");
+    });
+  }));
+}
+
+/* =========================================================
+   المصروفات
+   ========================================================= */
+function renderExpenses(root, d){
+  const exp = d.expenses || [];
+  const cats = d.categories || [];
+  const byCat = {};
+  exp.forEach(x => { (byCat[x.category] = byCat[x.category] || []).push(x); });
+  const catNames = cats.map(c=>c.name);
+  const usedNames = Object.keys(byCat).filter(n => catNames.indexOf(n) < 0);
+  const allCats = catNames.concat(usedNames);
+
+  root.innerHTML = `
+    <div class="panel">
+      <div class="panel-head"><h3>سجّل مصروف</h3></div>
+      <div class="panel-body">
+        <form class="form-row" id="expForm">
+          <label class="field"><span>البند</span>
+            <select id="expCat">${allCats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("")}
+              <option value="__new">+ بند جديد</option>
+            </select></label>
+          <label class="field hide" id="newCatWrap"><span>اسم البند الجديد</span>
+            <input type="text" id="newCatName" placeholder="مثلاً: كسوة" /></label>
+          <label class="field"><span>المبلغ (ج.م)</span><input type="number" step="0.01" min="1" id="expAmount" required /></label>
+          <label class="field full"><span>اشتريت إيه بالظبط؟</span>
+            <input type="text" id="expDesc" placeholder="مثلاً: 30 كرتونة مواد غذائية" /></label>
+          <div><button class="btn primary" type="submit">إضافة</button></div>
+        </form>
+        <p class="tiny muted" style="margin-top:10px">اكتب وصف المشتريات من غير أسماء أشخاص، لأن الوصف ده بيظهر في الملخص اللي بيتشارك مع الجروب.</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>مصروفات ${esc(monthLabel(S.ym))}</h3><div class="grow"></div><span class="chip">${money(d.totals.expenses_total)}</span></div>
+      <div class="panel-body tight">
+        ${exp.length ? `<table><thead><tr><th>البند</th><th>التفاصيل</th><th>المبلغ</th><th></th></tr></thead><tbody>
+          ${allCats.filter(c=>byCat[c]).map(c=>`
+            ${byCat[c].map((x,i)=>`<tr>
+              <td>${i===0? '<span class="chip">'+esc(c)+'</span>' : ''}</td>
+              <td>${esc(x.description||"—")}</td>
+              <td class="num">${money(x.amount)}</td>
+              <td><button class="btn sm danger" data-del-exp="${x.id}">حذف</button></td>
+            </tr>`).join("")}
+            <tr class="sub"><td></td><td>إجمالي ${esc(c)}</td><td class="num">${money(byCat[c].reduce((s,x)=>s+Number(x.amount),0))}</td><td></td></tr>
+          `).join("")}
+        </tbody></table>` : '<div class="empty">مفيش مصروفات الشهر ده.</div>'}
+      </div>
+    </div>
+  `;
+
+  const sel = $("#expCat");
+  sel.addEventListener("change", ()=>{
+    $("#newCatWrap").classList.toggle("hide", sel.value !== "__new");
+  });
+
+  $("#expForm").addEventListener("submit", async (e)=>{
+    e.preventDefault();
+    let cat = sel.value;
+    if(cat === "__new"){
+      cat = $("#newCatName").value.trim();
+      if(!cat){ toast("اكتب اسم البند الجديد"); return; }
+    }
+    const amount = Number($("#expAmount").value||0);
+    if(!(amount > 0)){ toast("اكتب مبلغ صحيح"); return; }
+    await act("add_expense", { p_token:S.token, p_ym:S.ym, p_category:cat, p_amount:amount,
+      p_description:$("#expDesc").value || null }, "تم تسجيل المصروف");
+  });
+
+  $$("[data-del-exp]").forEach(b => b.addEventListener("click", ()=>{
+    confirmModal("حذف المصروف", "متأكد إنك عايز تحذف المصروف ده؟", async ()=>{
+      await act("del_expense", { p_token:S.token, p_id:b.dataset.delExp }, "تم الحذف");
+    });
+  }));
+}
+
+/* =========================================================
+   الحالات
+   ========================================================= */
+function renderCases(root, d){
+  const cases = d.cases || [];
+  root.innerHTML = `
+    <div class="panel">
+      <div class="panel-head"><h3>حالة جديدة</h3><div class="grow"></div>
+        <span class="tiny muted">الحالات بتتسجل في الشهر ومش بتظهر في الملخص اللي بيتشارك</span></div>
+      <div class="panel-body">
+        <form class="form-row" id="caseForm">
+          <label class="field"><span>اسم الحالة</span><input type="text" id="caseName" required placeholder="مثلاً: أسرة من القرية" /></label>
+          <label class="field full"><span>تفاصيل الحالة</span><textarea id="caseDetails" placeholder="المحتاج إيه، اتصرف إيه، ملاحظات…"></textarea></label>
+          <div><button class="btn primary" type="submit">إضافة</button></div>
+        </form>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>حالات ${esc(monthLabel(S.ym))}</h3><div class="grow"></div>
+        <span class="chip gray">${cases.length} حالة</span></div>
+      <div class="panel-body">
+        ${cases.length ? `<div class="cases-grid">
+          ${cases.map(k=>`<div class="case-card">
+            <h4>${esc(k.name)}</h4>
+            <div class="det">${esc(k.details||"مفيش تفاصيل")}</div>
+            <div style="margin-top:10px">
+              <span class="chip ${k.status==="done"?"done":"gray"}">${k.status==="done"?"تمت":"مفتوحة"}</span>
+            </div>
+            <div class="foot">
+              <button class="btn sm" data-edit-case="${k.id}">تعديل</button>
+              <button class="btn sm" data-toggle-case="${k.id}" data-status="${k.status}">${k.status==="done"?"رجّعها مفتوحة":"تمت"}</button>
+              <button class="btn sm danger" data-del-case="${k.id}">حذف</button>
+            </div>
+          </div>`).join("")}
+        </div>` : '<div class="empty">مفيش حالات متسجلة الشهر ده.</div>'}
+      </div>
+    </div>
+  `;
+
+  $("#caseForm").addEventListener("submit", async (e)=>{
+    e.preventDefault();
+    const name = $("#caseName").value.trim();
+    if(!name){ toast("اكتب اسم الحالة"); return; }
+    await act("add_case", { p_token:S.token, p_ym:S.ym, p_name:name, p_details:$("#caseDetails").value || null }, "تمت إضافة الحالة");
+  });
+
+  $$("[data-edit-case]").forEach(b => b.addEventListener("click", ()=>{
+    const k = cases.find(c => c.id === b.dataset.editCase);
+    if(!k) return;
+    editCaseModal(k);
+  }));
+
+  $$("[data-toggle-case]").forEach(b => b.addEventListener("click", async ()=>{
+    const status = b.dataset.status === "done" ? "open" : "done";
+    await act("edit_case", { p_token:S.token, p_id:b.dataset.toggleCase, p_name:null, p_details:null, p_status:status }, "تم التحديث");
+  }));
+
+  $$("[data-del-case]").forEach(b => b.addEventListener("click", ()=>{
+    confirmModal("حذف الحالة", "متأكد إنك عايز تحذف الحالة دي؟", async ()=>{
+      await act("del_case", { p_token:S.token, p_id:b.dataset.delCase }, "تم الحذف");
+    });
+  }));
+}
+
+function editCaseModal(k){
+  const host = $("#modalHost");
+  host.innerHTML = `
+    <div class="modal-back"><div class="modal">
+      <h3>تعديل الحالة</h3>
+      <label class="field"><span>اسم الحالة</span><input type="text" id="mCaseName" value="${esc(k.name)}" /></label>
+      <label class="field"><span>التفاصيل</span><textarea id="mCaseDetails">${esc(k.details||"")}</textarea></label>
+      <label class="field"><span>الحالة</span>
+        <select id="mCaseStatus">
+          <option value="open" ${k.status==="open"?"selected":""}>مفتوحة</option>
+          <option value="done" ${k.status==="done"?"selected":""}>تمت</option>
+        </select></label>
+      <div class="actions">
+        <button class="btn primary" id="mSave">حفظ</button>
+        <button class="btn" id="mCancel">إلغاء</button>
+      </div>
+    </div></div>`;
+  $("#mCancel").addEventListener("click", ()=> host.innerHTML = "");
+  $("#mSave").addEventListener("click", async ()=>{
+    await act("edit_case", { p_token:S.token, p_id:k.id, p_name:$("#mCaseName").value,
+      p_details:$("#mCaseDetails").value, p_status:$("#mCaseStatus").value }, "تم التعديل");
+    host.innerHTML = "";
+  });
+}
+
+/* =========================================================
+   بنود الصرف
+   ========================================================= */
+function renderCategories(root, d){
+  const cats = d.categories || [];
+  root.innerHTML = `
+    <div class="panel">
+      <div class="panel-head"><h3>بند صرف جديد</h3></div>
+      <div class="panel-body">
+        <form class="form-row" id="catForm">
+          <label class="field"><span>اسم البند</span><input type="text" id="catName" required placeholder="مثلاً: كسوة" /></label>
+          <div><button class="btn primary" type="submit">إضافة</button></div>
+        </form>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>البنود</h3><div class="grow"></div><span class="tiny muted">إجمالي الشهر الحالي</span></div>
+      <div class="panel-body tight">
+        <table><thead><tr><th>البند</th><th>مصروف الشهر</th><th></th></tr></thead><tbody>
+          ${cats.map(c=>`<tr>
+            <td>${esc(c.name)}</td>
+            <td class="num">${money(c.total)}</td>
+            <td><button class="btn sm danger" data-del-cat="${c.id}">حذف</button></td>
+          </tr>`).join("")}
+        </tbody></table>
+      </div>
+    </div>
+  `;
+  $("#catForm").addEventListener("submit", async (e)=>{
+    e.preventDefault();
+    const n = $("#catName").value.trim();
+    if(!n){ return; }
+    await act("add_category", { p_token:S.token, p_name:n }, "تمت إضافة البند");
+  });
+  $$("[data-del-cat]").forEach(b => b.addEventListener("click", ()=>{
+    confirmModal("حذف البند", "لو البند عليه مصروفات مش هيتحذف. نكمل؟", async ()=>{
+      try{
+        const r = await rpc("del_category", { p_token:S.token, p_id:b.dataset.delCat });
+        if(r && r.ok === false){ toast("البند عليه مصروفات، مش هينفع يتحذف"); return; }
+        await refresh(); toast("تم حذف البند");
+      }catch(e){ toast("مش قادر أحذف البند"); }
+    });
+  }));
+}
+
+/* =========================================================
+   ملخص الشهر
+   ========================================================= */
+function summaryText(s){
+  const L = [];
+  L.push("ملخص " + monthLabel(s.ym) + " — فريق صدقة جارية");
+  L.push("");
+  L.push("الرصيد اللي بدأنا بيه: " + money(s.opening));
+  L.push("التبرعات النقدية: " + money(s.cash_in));
+  if(Number(s.inkind_value) > 0) L.push("تبرعات عينية بقيمة تقديرية: " + money(s.inkind_value));
+  L.push("المصروفات: " + money(s.expenses_total));
+  L.push("المتبقي: " + money(s.balance));
+  const cats = s.by_category || [];
+  if(cats.length){
+    L.push("");
+    L.push("المصروفات بالتفصيل:");
+    cats.forEach(c=>{
+      L.push("• " + c.name + ": " + money(c.total));
+      (c.items || []).forEach(i => { if(i && String(i).trim()) L.push("   - " + String(i).trim()); });
+    });
+  }
+  const ink = s.inkind || [];
+  if(ink.length){
+    L.push("");
+    L.push("تبرعات عينية:");
+    ink.forEach(i => L.push("• " + (i.item||"") + (i.qty ? " (" + i.qty + ")" : "")));
+  }
+  return L.join("\n");
+}
+
+function renderSummary(root, d){
+  const s = d.totals || {};
+  const publicUrl = "summary.html?m=" + encodeURIComponent(S.ym);
+  const cats = s.by_category || [];
+  const ink = s.inkind || [];
+
+  root.innerHTML = `
+    <div class="panel">
+      <div class="panel-head"><h3>الملخص اللي بيتشارك</h3><div class="grow"></div>
+        <button class="btn sm" id="copyBtn">نسخ النص</button>
+        <a class="btn sm" href="${publicUrl}" target="_blank" rel="noopener">افتح صفحة الملخص</a>
+      </div>
+      <div class="panel-body">
+        <div class="note">الملخص ده مفيهوش أسماء حالات ولا أسماء أشخاص — أرقام ومشتريات بس. راجعه قبل ما تنشره.</div>
+        <pre id="sumText" style="white-space:pre-wrap; font-family:inherit; background:#f7faf8; border:1px solid var(--line); border-radius:12px; padding:16px; margin-top:14px; font-size:14px">${esc(summaryText(s))}</pre>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>قفل الشهر</h3></div>
+      <div class="panel-body">
+        <p class="tiny muted">لما تقفل الشهر، المتبقي بيتحول أوتوماتيك كرصيد افتتاحي للشهر اللي بعده.</p>
+        <button class="btn primary" id="closeBtn" style="margin-top:12px">اقفل ${esc(monthLabel(S.ym))} وابدأ الشهر الجديد</button>
+      </div>
+    </div>
+  `;
+
+  $("#copyBtn").addEventListener("click", async ()=>{
+    const text = $("#sumText").textContent;
+    try{
+      await navigator.clipboard.writeText(text);
+      toast("تم نسخ الملخص");
+    }catch(e){
+      const ta = document.createElement("textarea");
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      document.execCommand("copy"); ta.remove(); toast("تم نسخ الملخص");
+    }
+  });
+
+  $("#closeBtn").addEventListener("click", ()=> closeMonthFlow());
+}
+
+async function closeMonthFlow(){
+  const s = S.data && S.data.totals;
+  if(!s) return;
+  confirmModal("قفل الشهر",
+    "المتبقي " + money(s.balance) + " هيتحول رصيد افتتاحي للشهر الجديد. نكمل؟",
+    async ()=>{
+      try{
+        const r = await rpc("close_month", { p_token:S.token, p_ym:S.ym });
+        await loadMonths();
+        S.ym = r.next_ym;
+        if(S.months.indexOf(S.ym) < 0) S.months.push(S.ym);
+        S.months.sort().reverse();
+        fillMonthSelect();
+        await loadMonth(S.ym);
+        S.view = "overview"; render();
+        toast("تم قفل الشهر، الرصيد اتحول: " + money(r.opening));
+      }catch(e){ toast("مش قادر أقفل الشهر"); }
+    });
+}
+
+/* =========================================================
+   الإدارة
+   ========================================================= */
+async function renderAdmin(root, d){
+  let managers = [];
+  try{
+    const r = await rpc("managers_list", { p_token:S.token });
+    managers = r.managers || [];
+  }catch(e){}
+
+  root.innerHTML = `
+    <div class="panel">
+      <div class="panel-head"><h3>المديرين</h3><div class="grow"></div><span class="chip gray">${managers.length}</span></div>
+      <div class="panel-body tight">
+        <table><thead><tr><th>الاسم</th><th>البريد</th><th>الحالة</th><th></th></tr></thead><tbody>
+          ${managers.map(m=>`<tr>
+            <td>${esc(m.name||"—")}</td>
+            <td class="tiny">${esc(m.email)}</td>
+            <td>${m.is_active ? '<span class="chip done">شغّال</span>' : '<span class="chip gray">موقوف</span>'}</td>
+            <td><button class="btn sm" data-tgl-mgr="${m.id}" data-active="${m.is_active}">${m.is_active?"إيقاف":"تشغيل"}</button></td>
+          </tr>`).join("")}
+        </tbody></table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>إضافة مدير</h3></div>
+      <div class="panel-body">
+        <form class="form-row" id="mgrForm">
+          <label class="field"><span>الاسم</span><input type="text" id="mgrName" /></label>
+          <label class="field"><span>البريد الإلكتروني</span><input type="email" id="mgrEmail" required /></label>
+          <label class="field"><span>كلمة مرور مبدئية (8 حروف على الأقل)</span><input type="text" id="mgrPass" required minlength="8" /></label>
+          <div><button class="btn primary" type="submit">إضافة</button></div>
+        </form>
+        <p class="tiny muted" style="margin-top:10px">ابلغ المدير الجديد بكلمة المرور دي، ويقدر يغيّرها بعد كده من هنا.</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>تغيير كلمة المرور بتاعتي</h3></div>
+      <div class="panel-body">
+        <form class="form-row" id="passForm">
+          <label class="field"><span>كلمة المرور الحالية</span><input type="password" id="oldPass" required /></label>
+          <label class="field"><span>كلمة المرور الجديدة</span><input type="password" id="newPass" required minlength="8" /></label>
+          <div><button class="btn primary" type="submit">تغيير</button></div>
+        </form>
+      </div>
+    </div>
+  `;
+
+  $$("[data-tgl-mgr]").forEach(b => b.addEventListener("click", async ()=>{
+    const active = b.dataset.active === "true";
+    try{
+      const r = await rpc("set_manager_active", { p_token:S.token, p_id:b.dataset.tglMgr, p_active:!active });
+      if(r && r.ok === false){ toast("لازم يفضل مدير واحد شغّال على الأقل"); return; }
+      render();
+    }catch(e){ toast("مش قادر أعدّل"); }
+  }));
+
+  $("#mgrForm").addEventListener("submit", async (e)=>{
+    e.preventDefault();
+    try{
+      const r = await rpc("add_manager", { p_token:S.token, p_email:$("#mgrEmail").value.trim(),
+        p_name:$("#mgrName").value.trim() || null, p_password:$("#mgrPass").value });
+      if(r && r.ok === false){
+        toast(r.error === "EXISTS" ? "البريد ده متسجل قبل كده" : r.error === "SHORT" ? "كلمة المرور قصيرة" : "راجع البيانات");
+        return;
+      }
+      render(); toast("تمت إضافة المدير");
+    }catch(e){ toast("مش قادر أضيف المدير"); }
+  });
+
+  $("#passForm").addEventListener("submit", async (e)=>{
+    e.preventDefault();
+    try{
+      const r = await rpc("change_password", { p_token:S.token, p_old:$("#oldPass").value, p_new:$("#newPass").value });
+      if(r && r.ok === false){ toast(r.error === "BAD_OLD" ? "كلمة المرور الحالية غلط" : "كلمة المرور الجديدة قصيرة"); return; }
+      $("#oldPass").value = ""; $("#newPass").value = "";
+      toast("تم تغيير كلمة المرور");
+    }catch(e){ toast("مش قادر أغيّر كلمة المرور"); }
+  });
+}
+
+/* =========================================================
+   مساعدات الواجهة
+   ========================================================= */
+async function refresh(){
+  await loadMonths();
+  await loadMonth(S.ym);
+  fillMonthSelect();
+  render();
+}
+
+async function act(fn, args, okMsg){
+  try{
+    const r = await rpc(fn, args);
+    if(r && r.ok === false){ toast("العملية مرفوضة"); return; }
+    await refresh();
+    if(okMsg) toast(okMsg);
+  }catch(e){
+    if(String(e.message).indexOf("AUTH") < 0) toast("حصلت مشكلة، جرّب تاني");
+  }
+}
+
+function confirmModal(title, body, onYes){
+  const host = $("#modalHost");
+  host.innerHTML = `
+    <div class="modal-back"><div class="modal">
+      <h3>${esc(title)}</h3>
+      <p class="muted" style="font-size:14px">${esc(body)}</p>
+      <div class="actions">
+        <button class="btn primary" id="mYes">أيوه، كمّل</button>
+        <button class="btn" id="mNo">إلغاء</button>
+      </div>
+    </div></div>`;
+  $("#mNo").addEventListener("click", ()=> host.innerHTML = "");
+  $("#mYes").addEventListener("click", async ()=>{
+    host.innerHTML = "";
+    await onYes();
+  });
+}
+
+/* =========================================================
+   الإقلاع
+   ========================================================= */
+$("#suBtn").addEventListener("click", async ()=>{
+  const err = $("#loginErr");
+  err.textContent = "";
+  const email = $("#suEmail").value.trim();
+  const pass = $("#suPass").value;
+  if(!email || !pass){ err.textContent = "اكتب البريد وكلمة المرور"; return; }
+  try{
+    const r = await rpc("setup_first_manager", { p_email: email, p_name: $("#suName").value.trim() || null, p_password: pass });
+    if(!r || !r.ok){
+      err.textContent = r && r.error === "SHORT" ? "كلمة المرور قصيرة" : r && r.error === "BAD_EMAIL" ? "البريد مش صح" : "مش قادر أعمل الحساب";
+      return;
+    }
+    $("#loginEmail").value = email;
+    $("#loginPass").value = pass;
+    $("#loginForm").dispatchEvent(new Event("submit"));
+  }catch(e){ err.textContent = "حصلت مشكلة، جرّب تاني"; }
+});
+
+(async function boot(){
+  if(!S.token){
+    try{
+      const st = await rpc("setup_state", {});
+      if(st && st.needs_setup){
+        $("#loginFields").classList.add("hide");
+        $("#setupBlock").classList.remove("hide");
+      }
+    }catch(e){}
+    return;
+  }
+  try{
+    const me = await rpc("me", { p_token: S.token });
+    if(!me || !me.ok) throw new Error("AUTH");
+    S.name = me.name || S.name;
+    $("#loginView").style.display = "none";
+    await startApp();
+  }catch(e){
+    signOut();
+  }
+})();
+</script>
+</body>
+</html>

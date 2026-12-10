@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ملخص الشهر — فريق صدقة جارية</title>
+<meta name="robots" content="noindex" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root{--bg:#f4f7f5;--card:#fff;--ink:#12241f;--muted:#6b7d78;--brand:#0e5c4a;--brand2:#12876b;--line:#e0e8e4}
+  *{box-sizing:border-box}
+  body{margin:0; font-family:'Cairo',system-ui,sans-serif; background:var(--bg); color:var(--ink); line-height:1.65}
+  .wrap{max-width:720px; margin:0 auto; padding:26px 18px 70px}
+  .head{background:linear-gradient(160deg,#0e5c4a,#12745c); color:#fff; border-radius:18px; padding:22px 22px 20px; margin-bottom:18px}
+  .head .team{font-size:13px; color:#bfe0d6; font-weight:700}
+  .head h1{font-size:24px; margin:4px 0 6px; font-weight:800}
+  .head .sub{font-size:13px; color:#cfe6dd}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px 20px; margin-bottom:16px}
+  .card h2{font-size:15px; margin:0 0 12px; color:#33473f}
+  .rows{display:grid; gap:9px}
+  .row{display:flex; justify-content:space-between; align-items:baseline; gap:12px; font-size:15px}
+  .row .lbl{color:#3f544d}
+  .row .val{font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap}
+  .row.total{border-top:1px dashed var(--line); padding-top:10px; margin-top:4px; font-size:16px}
+  .row.total .val{color:var(--brand); font-size:19px}
+  .cat{border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:10px}
+  .cat .top{display:flex; justify-content:space-between; align-items:center; gap:10px}
+  .cat .name{font-weight:800}
+  .cat .amt{font-weight:800; color:var(--brand); font-variant-numeric:tabular-nums}
+  .cat ul{margin:8px 18px 0 0; padding:0; color:#3f544d; font-size:14px}
+  .cat li{margin-bottom:3px}
+  .ink{display:flex; flex-wrap:wrap; gap:8px}
+  .tag{background:#eef5f2; border:1px solid #d9e8e2; color:#20574a; border-radius:999px; padding:4px 12px; font-size:13px; font-weight:600}
+  .foot{display:flex; gap:10px; flex-wrap:wrap; margin-top:6px}
+  button{font-family:inherit; font-size:14px; font-weight:700; cursor:pointer; border-radius:10px; padding:10px 18px; border:1px solid var(--line); background:#fff}
+  button.primary{background:var(--brand); border-color:var(--brand); color:#fff}
+  .msg{color:var(--muted); text-align:center; padding:40px 10px}
+  .hidden{display:none}
+  @media print{ .foot{display:none} body{background:#fff} .head{background:#0e5c4a !important; -webkit-print-color-adjust:exact; print-color-adjust:exact} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div class="team">فريق صدقة جارية</div>
+    <h1 id="title">ملخص الشهر</h1>
+    <div class="sub" id="subtitle">الأرقام اللي دخلت واللي خرجت من الشهر</div>
+  </div>
+  <div id="content"><div class="msg">بيحمّل…</div></div>
+  <div class="foot hidden" id="foot">
+    <button class="primary" id="copyBtn">نسخ الملخص</button>
+    <button id="printBtn">طباعة / PDF</button>
+  </div>
+</div>
+
+<script>
+const SB_URL = "https://apmosjqsauauznxqehko.supabase.co";
+const SB_KEY = "sb_publishable_r5rGdbpbsd3BaV2cJSJ-uQ_0ZZNVv1j";
+const MONTH_NAMES = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function money(n){return Number(n||0).toLocaleString("en-US",{maximumFractionDigits:2}) + " ج.م";}
+function monthLabel(ym){ if(!ym) return ""; const p = ym.split("-"); return (MONTH_NAMES[Number(p[1])-1]||p[1]) + " " + p[0]; }
+
+function summaryText(s){
+  const L = [];
+  L.push("ملخص " + monthLabel(s.ym) + " — فريق صدقة جارية");
+  L.push("");
+  L.push("الرصيد اللي بدأنا بيه: " + money(s.opening));
+  L.push("التبرعات النقدية: " + money(s.cash_in));
+  if(Number(s.inkind_value) > 0) L.push("تبرعات عينية بقيمة تقديرية: " + money(s.inkind_value));
+  L.push("المصروفات: " + money(s.expenses_total));
+  L.push("المتبقي: " + money(s.balance));
+  const cats = s.by_category || [];
+  if(cats.length){
+    L.push(""); L.push("المصروفات بالتفصيل:");
+    cats.forEach(c=>{
+      L.push("• " + c.name + ": " + money(c.total));
+      (c.items||[]).forEach(i=>{ if(i && String(i).trim()) L.push("   - " + String(i).trim()); });
+    });
+  }
+  const ink = s.inkind || [];
+  if(ink.length){
+    L.push(""); L.push("تبرعات عينية:");
+    ink.forEach(i=> L.push("• " + (i.item||"") + (i.qty ? " (" + i.qty + ")" : "")));
+  }
+  return L.join("\n");
+}
+
+async function load(){
+  const params = new URLSearchParams(location.search);
+  const ym = params.get("m");
+  if(!ym){ document.getElementById("content").innerHTML = '<div class="msg">اختار شهر من اللوحة عشان تشوف ملخصه.</div>'; return; }
+  try{
+    const res = await fetch(SB_URL + "/rest/v1/rpc/public_summary", {
+      method:"POST",
+      headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json"},
+      body: JSON.stringify({ p_ym: ym })
+    });
+    const s = await res.json();
+    if(!s || !s.ok){
+      document.getElementById("content").innerHTML = '<div class="msg">مفيش بيانات للشهر ده.</div>';
+      return;
+    }
+    render(s);
+  }catch(e){
+    document.getElementById("content").innerHTML = '<div class="msg">حصلت مشكلة في التحميل.</div>';
+  }
+}
+
+function render(s){
+  document.getElementById("title").textContent = "ملخص " + monthLabel(s.ym);
+  document.getElementById("subtitle").textContent = "الحصيلة المالية للشهر — أرقام ومشتريات بس";
+
+  const cats = s.by_category || [];
+  const ink = s.inkind || [];
+
+  document.getElementById("content").innerHTML = `
+    <div class="card">
+      <h2>الحصيلة</h2>
+      <div class="rows">
+        <div class="row"><span class="lbl">الرصيد اللي بدأنا بيه</span><span class="val">${money(s.opening)}</span></div>
+        <div class="row"><span class="lbl">التبرعات النقدية</span><span class="val">${money(s.cash_in)}</span></div>
+        ${Number(s.inkind_value) > 0 ? `<div class="row"><span class="lbl">تبرعات عينية (قيمة تقديرية)</span><span class="val">${money(s.inkind_value)}</span></div>` : ""}
+        <div class="row"><span class="lbl">إجمالي المصروفات</span><span class="val">${money(s.expenses_total)}</span></div>
+        <div class="row total"><span class="lbl">المتبقي</span><span class="val">${money(s.balance)}</span></div>
+      </div>
+    </div>
+
+    ${cats.length ? `<div class="card">
+      <h2>المصروفات بالتفصيل</h2>
+      ${cats.map(c=>`<div class="cat">
+        <div class="top"><span class="name">${esc(c.name)}</span><span class="amt">${money(c.total)}</span></div>
+        ${(c.items && c.items.length) ? `<ul>${c.items.map(i=>`<li>${esc(i)}</li>`).join("")}</ul>` : ""}
+      </div>`).join("")}
+    </div>` : ""}
+
+    ${ink.length ? `<div class="card">
+      <h2>تبرعات عينية وصلت</h2>
+      <div class="ink">${ink.map(i=>`<span class="tag">${esc(i.item||"")}${i.qty ? " — " + esc(i.qty) : ""}</span>`).join("")}</div>
+    </div>` : ""}
+
+    <div class="card">
+      <h2>ملاحظة</h2>
+      <p style="margin:0; color:#3f544d; font-size:14px">الملخص ده أرقام ومشتريات بس، من غير أي أسماء. جزاكم الله خيراً على كل تبرع.</p>
+    </div>
+  `;
+  document.getElementById("foot").classList.remove("hidden");
+  document.getElementById("copyBtn").addEventListener("click", async ()=>{
+    const text = summaryText(s);
+    try{ await navigator.clipboard.writeText(text); document.getElementById("copyBtn").textContent = "تم النسخ ✓"; }
+    catch(e){
+      const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta);
+      ta.select(); document.execCommand("copy"); ta.remove();
+      document.getElementById("copyBtn").textContent = "تم النسخ ✓";
+    }
+  });
+  document.getElementById("printBtn").addEventListener("click", ()=> window.print());
+}
+
+load();
+</script>
+</body>
+</html>

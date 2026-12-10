@@ -1015,6 +1015,7 @@ async function uploadToBucket(blob, ext){
 async function renderMedia(root){
   root.innerHTML = '<div class="panel"><div class="empty">بيحمّل…</div></div>';
   if(mediaLoadedFor !== S.ym) await loadMedia();
+  mediaItems.forEach(m => { if(!m.url && m.storage_path) m.url = SB_URL + "/storage/v1/object/public/media/" + m.storage_path; });
 
   const photos = mediaItems.filter(m => m.kind === "photo");
   const docs = mediaItems.filter(m => m.kind === "doc");

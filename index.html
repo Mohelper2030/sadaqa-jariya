@@ -992,24 +992,29 @@ async function compressImage(file, maxSide, quality){
   }catch(e){ return file; }
 }
 
-async function uploadToBucket(blob, ext){
-  const name = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
-  const path = S.ym + "/" + name + "." + ext;
-  const res = await fetch(SB_URL + "/storage/v1/object/media/" + path, {
+async function fnCall(headers, body){
+  const res = await fetch(SB_URL + "/functions/v1/media-upload", {
     method:"POST",
-    headers:{
-      "apikey": SB_KEY,
-      "Authorization": "Bearer " + SB_KEY,
-      "Content-Type": blob.type || "application/octet-stream",
-      "x-upsert": "false"
-    },
-    body: blob
+    headers: Object.assign({ "apikey": SB_KEY, "x-mgr-token": S.token, "x-ym": S.ym }, headers),
+    body: body || null
   });
-  if(!res.ok){
-    const t = await res.text();
-    throw new Error(t || ("upload " + res.status));
+  let j = {};
+  try{ j = await res.json(); }catch(e){}
+  if(!res.ok || !j || j.ok !== true){
+    throw new Error((j && j.error) || ("fn " + res.status));
   }
-  return { path: path, url: SB_URL + "/storage/v1/object/public/media/" + path };
+  return j;
+}
+
+async function uploadViaFn(blob, name){
+  const fd = new FormData();
+  fd.append("file", blob, name || "file");
+  fd.append("title", String(name || "").replace(/\.[^.]+$/, ""));
+  return fnCall({ "x-action":"upload" }, fd);
+}
+
+async function deleteMedia(id){
+  return fnCall({ "x-action":"delete", "x-del-id": id });
 }
 
 async function renderMedia(root){
@@ -1108,9 +1113,8 @@ async function renderMedia(root){
         const isPdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name);
         if(!isPdf && f.size > 20*1024*1024){ status.textContent = "الصورة كبيرة أوي: " + f.name; continue; }
         const blob = isPdf ? f : await compressImage(f);
-        const up = await uploadToBucket(blob, isPdf ? "pdf" : "jpg");
-        await rpc("add_media", { p_token:S.token, p_ym:S.ym, p_kind: isPdf ? "doc" : "photo",
-          p_storage_path: up.path, p_url: up.url, p_title: f.name.replace(/\.[^.]+$/,""), p_note: null });
+        if(blob.size > 5*1024*1024){ status.textContent = "الملف أكبر من 5 ميجا: " + f.name; continue; }
+        await uploadViaFn(blob, f.name);
         done++;
       }catch(err){
         status.textContent = "فشل رفع " + f.name;
@@ -1138,7 +1142,7 @@ async function renderMedia(root){
   $$("[data-del-media]").forEach(b => b.addEventListener("click", ()=>{
     confirmModal("حذف", "متأكد إنك عايز تحذف العنصر ده من التوثيق؟", async ()=>{
       try{
-        await rpc("del_media", { p_token:S.token, p_id:b.dataset.delMedia });
+        await deleteMedia(b.dataset.delMedia);
         mediaLoadedFor = null;
         await renderMedia(root);
         toast("تم الحذف");

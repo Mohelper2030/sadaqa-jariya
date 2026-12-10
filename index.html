@@ -323,13 +323,25 @@ $("#loginForm").addEventListener("submit", async (e)=>{
   }
 });
 
-function signOut(){
+async function signOut(){
   if(S.token){ rpc("logout", { p_token: S.token }).catch(()=>{}); }
   S.token = null; S.name = ""; S.data = null; S.months = [];
   localStorage.removeItem("sj_token"); localStorage.removeItem("sj_name");
   $("#appView").hidden = true;
   $("#loginView").style.display = "";
   $("#loginEmail").value = "";
+  $("#loginPass").value = "";
+  // لو فيه مدير موجود، نرجّع فورم الدخول ومش فورم أول مرة
+  try{
+    const st = await rpc("setup_state", {});
+    if(st && st.needs_setup){
+      $("#loginFields").classList.add("hide");
+      $("#setupBlock").classList.remove("hide");
+    }else{
+      $("#setupBlock").classList.add("hide");
+      $("#loginFields").classList.remove("hide");
+    }
+  }catch(e){}
 }
 
 $("#logoutBtn").addEventListener("click", signOut);

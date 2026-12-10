@@ -668,47 +668,65 @@ function renderExpenses(root, d){
    الحالات
    ========================================================= */
 function renderCases(root, d){
-  const cases = d.cases || [];
+  root.innerHTML = '<div class="panel"><div class="panel-body"><div class="empty">بيحمّل…</div></div></div>';
+  rpc("cases_list", { p_token:S.token }).then(r=>{
+    renderCasesList(root, (r && r.cases) || []);
+  }).catch(()=>{ toast("مش قادر أجيب الحالات"); root.innerHTML = ""; });
+}
+
+function renderCasesList(root, cases){
+  const support = cases.filter(k => k.case_type === "support");
+  const research = cases.filter(k => k.case_type !== "support");
+
+  const table = (list, type) => `
+    <div class="panel">
+      <div class="panel-head"><h3>${type === "support" ? "حالات مستحقة للدعم" : "حالات مطلوب البحث عنها"}</h3>
+        <div class="grow"></div>
+        <span class="chip gray">${list.length} حالة</span></div>
+      <div class="panel-body tight">
+        ${list.length ? `<table><thead><tr><th>الاسم</th><th>التفاصيل</th><th>الحالة</th><th></th></tr></thead><tbody>
+          ${list.map(k=>`<tr>
+            <td>${esc(k.name)}</td>
+            <td class="tiny muted">${esc(k.details||"—")}</td>
+            <td><span class="chip ${k.status==="done"?"done":"gray"}">${k.status==="done"?"تمت":"مفتوحة"}</span></td>
+            <td style="white-space:nowrap">
+              <button class="btn sm" data-edit-case="${k.id}">تعديل</button>
+              <button class="btn sm" data-toggle-case="${k.id}" data-status="${k.status}">${k.status==="done"?"رجّعها مفتوحة":"تمت"}</button>
+              <button class="btn sm" data-move-case="${k.id}" data-type="${type==="support"?"research":"support"}">${type==="support"?"انقلها للبحث":"انقلها للدعم"}</button>
+              <button class="btn sm danger" data-del-case="${k.id}">حذف</button>
+            </td>
+          </tr>`).join("")}
+        </tbody></table>` : '<div class="empty">مفيش حالات هنا.</div>'}
+      </div>
+    </div>`;
+
   root.innerHTML = `
     <div class="panel">
       <div class="panel-head"><h3>حالة جديدة</h3><div class="grow"></div>
-        <span class="tiny muted">الحالات بتتسجل في الشهر ومش بتظهر في الملخص اللي بيتشارك</span></div>
+        <span class="tiny muted">الحالات مش مربوطة بشهر، ومش بتظهر في الملخص اللي بيتشارك</span></div>
       <div class="panel-body">
         <form class="form-row" id="caseForm">
           <label class="field"><span>اسم الحالة</span><input type="text" id="caseName" required placeholder="مثلاً: أسرة من القرية" /></label>
+          <label class="field"><span>نوع الحالة</span>
+            <select id="caseType">
+              <option value="support">حالة مستحقة للدعم</option>
+              <option value="research">حالة مطلوب البحث عنها</option>
+            </select></label>
           <label class="field full"><span>تفاصيل الحالة</span><textarea id="caseDetails" placeholder="المحتاج إيه، اتصرف إيه، ملاحظات…"></textarea></label>
           <div><button class="btn primary" type="submit">إضافة</button></div>
         </form>
       </div>
     </div>
-
-    <div class="panel">
-      <div class="panel-head"><h3>حالات ${esc(monthLabel(S.ym))}</h3><div class="grow"></div>
-        <span class="chip gray">${cases.length} حالة</span></div>
-      <div class="panel-body">
-        ${cases.length ? `<div class="cases-grid">
-          ${cases.map(k=>`<div class="case-card">
-            <h4>${esc(k.name)}</h4>
-            <div class="det">${esc(k.details||"مفيش تفاصيل")}</div>
-            <div style="margin-top:10px">
-              <span class="chip ${k.status==="done"?"done":"gray"}">${k.status==="done"?"تمت":"مفتوحة"}</span>
-            </div>
-            <div class="foot">
-              <button class="btn sm" data-edit-case="${k.id}">تعديل</button>
-              <button class="btn sm" data-toggle-case="${k.id}" data-status="${k.status}">${k.status==="done"?"رجّعها مفتوحة":"تمت"}</button>
-              <button class="btn sm danger" data-del-case="${k.id}">حذف</button>
-            </div>
-          </div>`).join("")}
-        </div>` : '<div class="empty">مفيش حالات متسجلة الشهر ده.</div>'}
-      </div>
-    </div>
+    ${table(support, "support")}
+    ${table(research, "research")}
   `;
 
   $("#caseForm").addEventListener("submit", async (e)=>{
     e.preventDefault();
     const name = $("#caseName").value.trim();
     if(!name){ toast("اكتب اسم الحالة"); return; }
-    await act("add_case", { p_token:S.token, p_ym:S.ym, p_name:name, p_details:$("#caseDetails").value || null }, "تمت إضافة الحالة");
+    await act("add_case2", { p_token:S.token, p_name:name, p_details:$("#caseDetails").value || null,
+      p_case_type:$("#caseType").value }, "تمت إضافة الحالة");
   });
 
   $$("[data-edit-case]").forEach(b => b.addEventListener("click", ()=>{
@@ -718,8 +736,16 @@ function renderCases(root, d){
   }));
 
   $$("[data-toggle-case]").forEach(b => b.addEventListener("click", async ()=>{
+    const k = cases.find(c => c.id === b.dataset.toggleCase);
     const status = b.dataset.status === "done" ? "open" : "done";
-    await act("edit_case", { p_token:S.token, p_id:b.dataset.toggleCase, p_name:null, p_details:null, p_status:status }, "تم التحديث");
+    await act("edit_case2", { p_token:S.token, p_id:b.dataset.toggleCase, p_name:null, p_details:k ? k.details : null,
+      p_status:status, p_case_type:k ? k.case_type : null }, "تم التحديث");
+  }));
+
+  $$("[data-move-case]").forEach(b => b.addEventListener("click", async ()=>{
+    const k = cases.find(c => c.id === b.dataset.moveCase);
+    await act("edit_case2", { p_token:S.token, p_id:b.dataset.moveCase, p_name:null, p_details:k ? k.details : null,
+      p_status:k ? k.status : null, p_case_type:b.dataset.type }, "تم النقل");
   }));
 
   $$("[data-del-case]").forEach(b => b.addEventListener("click", ()=>{
@@ -735,6 +761,11 @@ function editCaseModal(k){
     <div class="modal-back"><div class="modal">
       <h3>تعديل الحالة</h3>
       <label class="field"><span>اسم الحالة</span><input type="text" id="mCaseName" value="${esc(k.name)}" /></label>
+      <label class="field"><span>نوع الحالة</span>
+        <select id="mCaseType">
+          <option value="support" ${k.case_type!=="research"?"selected":""}>حالة مستحقة للدعم</option>
+          <option value="research" ${k.case_type==="research"?"selected":""}>حالة مطلوب البحث عنها</option>
+        </select></label>
       <label class="field"><span>التفاصيل</span><textarea id="mCaseDetails">${esc(k.details||"")}</textarea></label>
       <label class="field"><span>الحالة</span>
         <select id="mCaseStatus">
@@ -748,8 +779,9 @@ function editCaseModal(k){
     </div></div>`;
   $("#mCancel").addEventListener("click", ()=> host.innerHTML = "");
   $("#mSave").addEventListener("click", async ()=>{
-    await act("edit_case", { p_token:S.token, p_id:k.id, p_name:$("#mCaseName").value,
-      p_details:$("#mCaseDetails").value, p_status:$("#mCaseStatus").value }, "تم التعديل");
+    await act("edit_case2", { p_token:S.token, p_id:k.id, p_name:$("#mCaseName").value,
+      p_details:$("#mCaseDetails").value, p_status:$("#mCaseStatus").value,
+      p_case_type:$("#mCaseType").value }, "تم التعديل");
     host.innerHTML = "";
   });
 }
